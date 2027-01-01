@@ -19,7 +19,8 @@
 	let searching = $state(false);
 </script>
 
-<header class="flex h-16 items-center gap-1 border-b px-4 sm:gap-2">
+<!-- Solid and always at the top, or iOS blurs the page behind the status bar of the installed app. -->
+<header class="sticky top-0 z-40 flex h-16 items-center gap-1 border-b bg-background px-4 sm:gap-2">
 	{#if searching}
 		<SearchBar autofocus onnavigate={() => (searching = false)} />
 		<Button

@@ -168,7 +168,8 @@
 		@apply bg-background text-foreground;
 	}
 	html {
-		@apply font-sans;
+		/* Keeps what is scrolled to out from under the header. */
+		@apply scroll-pt-16 font-sans;
 	}
 }
 
