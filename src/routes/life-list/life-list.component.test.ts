@@ -87,6 +87,44 @@ it('keeps when birds were seen, once for every checklist', async () => {
 	expect(await loadPastSightings('daejun')).toEqual([]);
 });
 
+it('lists the birds, with when and where they were seen', async () => {
+	await savePastSightings([
+		createPastSighting({ comName: 'Snow Goose (Blue)', date: '2023-02-03' }),
+		createPastSighting({ subId: 'S2', locId: 'L2', locName: 'Old Pond', date: '2024-01-05' })
+	]);
+	// The goose was saved before common names were kept.
+	localStorage.setItem('life-list', '[["snogoo","Anser caerulescens"]]');
+	stop();
+	stop = lifeList.load();
+	lifeList.add([['daejun', 'Junco hyemalis']], [['daejun', 'Dark-eyed Junco']]);
+
+	const { getByRole, getByText } = await render(Page);
+	const birds = getByRole('region', { name: 'Your birds' });
+	await expect.element(birds.getByText('Snow Goose', { exact: true })).toBeVisible();
+	await expect.element(getByText('Old Pond')).not.toBeVisible();
+	await birds.getByText('Snow Goose', { exact: true }).click();
+	await expect.element(getByText('Old Pond')).toBeVisible();
+	await expect.element(getByText('Lake Johnson')).toBeVisible();
+	await birds.getByText('Dark-eyed Junco').click();
+	await expect.element(getByText('You marked this bird as seen.')).toBeVisible();
+});
+
+it('finds a bird on a long list', async () => {
+	lifeList.add(
+		Array.from({ length: 12 }, (_, i) => [`bird${i}`, `Avis ${'abcdefghijkl'[i]}`] as const).map(
+			([code, name]) => [code, name]
+		),
+		[['bird11', 'Zebra Dove']]
+	);
+	const { getByRole, getByText, getByLabelText } = await render(Page);
+	await expect.element(getByText('Zebra Dove')).not.toBeInTheDocument();
+	await getByRole('button', { name: 'Show all 12' }).click();
+	await expect.element(getByText('Zebra Dove')).toBeVisible();
+	await getByLabelText('Find a bird on your list').fill('zebra');
+	await expect.element(getByText('Avis a')).not.toBeInTheDocument();
+	await expect.element(getByText('Zebra Dove')).toBeVisible();
+});
+
 it('asks before clearing the list', async () => {
 	await savePastSightings([createPastSighting()]);
 	lifeList.add([['snogoo', 'Anser caerulescens']]);

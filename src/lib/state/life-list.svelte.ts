@@ -7,13 +7,16 @@ interface Bird {
 
 const STORAGE_KEY = 'life-list';
 
-function read(): Map<string, string> {
+/** Lists that were saved before common names were kept don't have them. */
+type StoredBird = [code: string, sciName: string, comName?: string];
+
+function read(): StoredBird[] {
 	try {
-		const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as [string, string][];
-		return new Map(stored);
+		const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]') as StoredBird[];
+		return stored.map(([code, sciName, comName]) => [code, sciName, comName]);
 	} catch {
 		// Storage can be blocked, and its content can be damaged.
-		return new Map();
+		return [];
 	}
 }
 
@@ -21,6 +24,7 @@ function read(): Map<string, string> {
 class LifeList {
 	/** Scientific name by species code. */
 	#species = $state.raw<ReadonlyMap<string, string>>(new Map());
+	#comNames = $state.raw<ReadonlyMap<string, string>>(new Map());
 	#names = $derived(new Set(this.#species.values()));
 	/** False on the server and until the page has started. */
 	loaded = $state(false);
@@ -34,16 +38,21 @@ class LifeList {
 		return this.#species;
 	}
 
+	/** Common name by species code, for the birds where it is known. */
+	get comNames() {
+		return this.#comNames;
+	}
+
 	get size() {
 		return this.#species.size;
 	}
 
 	/** Reads the list, and follows changes made in other tabs. Returns a function to stop. */
 	load() {
-		this.#species = read();
+		this.#show(read());
 		this.loaded = true;
 		const handleStorage = ({ key }: StorageEvent) => {
-			if (key === STORAGE_KEY || key === null) this.#species = read();
+			if (key === STORAGE_KEY || key === null) this.#show(read());
 		};
 		window.addEventListener('storage', handleStorage);
 		return () => window.removeEventListener('storage', handleStorage);
@@ -60,8 +69,12 @@ class LifeList {
 	}
 
 	/** Adds species to the ones that are already there, and returns how many were new. */
-	add(species: Iterable<[code: string, sciName: string]>) {
+	add(
+		species: Iterable<[code: string, sciName: string]>,
+		comNames: Iterable<[code: string, comName: string]> = []
+	) {
 		const before = this.size;
+		this.#comNames = new Map([...this.#comNames, ...comNames]);
 		this.#save(new Map([...this.#species, ...species]));
 		return this.size - before;
 	}
@@ -78,10 +91,21 @@ class LifeList {
 		this.onlyNew = false;
 	}
 
+	#show(birds: StoredBird[]) {
+		this.#species = new Map(birds.map(([code, sciName]) => [code, sciName]));
+		this.#comNames = new Map(
+			birds.flatMap(([code, , comName]) => (comName ? [[code, comName] as const] : []))
+		);
+	}
+
 	#save(species: Map<string, string>) {
-		this.#species = species;
+		const birds = [...species].map(([code, sciName]): StoredBird => {
+			const comName = this.#comNames.get(code);
+			return comName ? [code, sciName, comName] : [code, sciName];
+		});
+		this.#show(birds);
 		try {
-			localStorage.setItem(STORAGE_KEY, JSON.stringify([...species]));
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(birds));
 			this.saved = true;
 		} catch (cause) {
 			console.error('Could not save the life list', cause);

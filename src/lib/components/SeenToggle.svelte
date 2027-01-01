@@ -2,7 +2,7 @@
 	import { Toggle } from '#lib/components/ui/toggle/index.js';
 	import type { SpeciesTaxonomy } from '#lib/models/ebird.js';
 	import { lifeList } from '#lib/state/life-list.svelte.js';
-	import { getSpeciesName } from '#lib/utilities/life-list.js';
+	import { getCommonName, getSpeciesName } from '#lib/utilities/life-list.js';
 	import CircleIcon from '@lucide/svelte/icons/circle';
 	import CircleCheckIcon from '@lucide/svelte/icons/circle-check';
 
@@ -23,7 +23,7 @@
 			bind:pressed={
 				() => seen,
 				(pressed) => {
-					if (pressed) lifeList.add([[code, name]]);
+					if (pressed) lifeList.add([[code, name]], [[code, getCommonName(species.comName)]]);
 					else lifeList.remove(bird);
 				}
 			}

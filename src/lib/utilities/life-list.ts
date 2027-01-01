@@ -29,6 +29,8 @@ export interface VisitedPlace extends Place {
 export interface LifeListMatch {
 	/** Scientific name by species code. */
 	species: Map<string, string>;
+	/** Common name by species code, as far as the file says so. */
+	comNames: Map<string, string>;
 	/** When and where they were seen, as far as the file says so. */
 	sightings: PastSighting[];
 	/** Entries that don't say which species it was, such as "duck sp." and hybrids. */
@@ -48,6 +50,9 @@ export function getSpeciesName(sciName: string): string | null {
 	if (genus.includes('/') || !/^[a-z-]+$/.test(species) || next === 'x') return null;
 	return `${genus} ${species}`;
 }
+
+/** What the species is called: "Dark-eyed Junco" for "Dark-eyed Junco (Oregon)". */
+export const getCommonName = (comName: string) => comName.replace(/ \(.*\)$/, '');
 
 /** Rows of a CSV file. Quoted fields can contain commas, line breaks and doubled quotes. */
 export function parseCsv(text: string): string[][] {
@@ -73,6 +78,7 @@ export function matchLifeList(csv: string, codes: SpeciesCodes): LifeListMatch {
 
 	const byName = new Map(Object.entries(codes));
 	const species = new Map<string, string>();
+	const comNames = new Map<string, string>();
 	const sightings: PastSighting[] = [];
 	const skipped = new Set<string>();
 	const unmatched = new Set<string>();
@@ -87,6 +93,7 @@ export function matchLifeList(csv: string, codes: SpeciesCodes): LifeListMatch {
 			continue;
 		}
 		species.set(code, getSpeciesName(sciName) ?? sciName);
+		if (get('Common Name')) comNames.set(code, getCommonName(label));
 
 		const [subId, date, locId] = [get('Submission ID'), get('Date'), get('Location ID')];
 		const [lat, lng] = [parseFloat(get('Latitude')), parseFloat(get('Longitude'))];
@@ -98,14 +105,18 @@ export function matchLifeList(csv: string, codes: SpeciesCodes): LifeListMatch {
 			...{ locId, locName, lat, lng }
 		});
 	}
-	return { species, sightings, skipped: [...skipped], unmatched: [...unmatched] };
+	return { species, comNames, sightings, skipped: [...skipped], unmatched: [...unmatched] };
 }
 
 /**
  * A file with the columns that eBird uses, so it can be imported the same way. Species without
  * sightings get a row with only their name, and sightings of other species are left out.
  */
-export function toCsv(species: ReadonlyMap<string, string>, sightings: PastSighting[]): string {
+export function toCsv(
+	species: ReadonlyMap<string, string>,
+	sightings: PastSighting[],
+	comNames: ReadonlyMap<string, string>
+): string {
 	const listed = sightings.filter(({ speciesCode }) => species.has(speciesCode));
 	const withSightings = new Set(listed.map(({ speciesCode }) => speciesCode));
 	const rows = [
@@ -119,7 +130,7 @@ export function toCsv(species: ReadonlyMap<string, string>, sightings: PastSight
 		]),
 		...[...species]
 			.filter(([code]) => !withSightings.has(code))
-			.map(([, sciName]) => ['', '', sciName, '', '', '', '', '', ''])
+			.map(([code, sciName]) => ['', comNames.get(code) ?? '', sciName, '', '', '', '', '', ''])
 	];
 	const quote = (value: string | number) =>
 		/[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : String(value);

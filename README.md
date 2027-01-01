@@ -15,6 +15,7 @@ It grew out of my and my wife's shared passion for birding.
 - **Any species.** See where a bird was reported lately, as a heatmap when zoomed out.
 - **Hotspots.** Places to go birding, with their recent birds and checklists.
 - **Your own history.** When and where you saw a bird before.
+- **Works in the field.** Add it to your home screen, and your life list and past sightings open without a signal.
 
 | Snowy Owls of the last 30 days                                             | Your own sightings of a bird                                           |
 | -------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
@@ -33,6 +34,8 @@ It grew out of my and my wife's shared passion for birding.
 **Search knows which birds are common.** In Algolia, species that match equally well are ranked by the number of US states that have recorded them, so "jay" starts with the Blue Jay. Scientific names and birder codes such as RTHA work too.
 
 **Trends don't reveal what people type.** Popular searches are matched to a species first, and only the bird is shown.
+
+**Offline shows only what stays true.** A service worker keeps the app's own files and the life list page. Without a connection every address leads there. Sightings are not kept, as old ones would look like new ones.
 
 **Colors are tested.** Unit tests check the contrast of text, buttons and map markers in both themes against WCAG AA.
 

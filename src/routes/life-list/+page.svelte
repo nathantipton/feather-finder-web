@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import SeenBirds from '#lib/components/SeenBirds.svelte';
 	import SEO from '#lib/components/SEO.svelte';
 	import * as Alert from '#lib/components/ui/alert/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
@@ -15,17 +16,31 @@
 		matchLifeList,
 		toCsv,
 		type LifeListMatch,
+		type PastSighting,
 		type SpeciesCodes
 	} from '#lib/utilities/life-list.js';
+	import { onMount } from 'svelte';
 
 	let chosen = $state('');
 	let importing = $state(false);
 	let failure = $state('');
 	let result = $state.raw<LifeListMatch & { added: number }>();
 	let confirming = $state(false);
+	let sightings = $state.raw<PastSighting[]>([]);
 
 	const birds = (count: number) =>
 		`${count.toLocaleString('en')} ${count === 1 ? 'bird' : 'birds'}`;
+
+	async function showSightings() {
+		try {
+			sightings = await loadPastSightings();
+		} catch (cause) {
+			console.error('Could not read past sightings', cause);
+			failure = "We couldn't read when and where you saw your birds from this browser.";
+		}
+	}
+
+	onMount(showSightings);
 
 	async function importFile(event: Event & { currentTarget: HTMLInputElement }) {
 		const file = event.currentTarget.files?.[0];
@@ -43,9 +58,10 @@
 			]);
 			if (!response.ok) throw new Error(`Taxonomy responded ${response.status}`);
 			const match = matchLifeList(csv, (await response.json()) as SpeciesCodes);
-			result = { ...match, added: lifeList.add(match.species) };
+			result = { ...match, added: lifeList.add(match.species, match.comNames) };
 			try {
 				await savePastSightings(match.sightings);
+				await showSightings();
 			} catch (cause) {
 				console.error(cause);
 				failure = "Your birds were added, but your browser didn't let us save when you saw them.";
@@ -66,7 +82,7 @@
 	async function exportFile() {
 		failure = '';
 		try {
-			const csv = toCsv(lifeList.species, await loadPastSightings());
+			const csv = toCsv(lifeList.species, await loadPastSightings(), lifeList.comNames);
 			const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
 			const link = document.createElement('a');
 			link.href = url;
@@ -87,6 +103,7 @@
 		failure = '';
 		try {
 			await clearPastSightings();
+			sightings = [];
 		} catch (cause) {
 			console.error(cause);
 			failure = "We couldn't remove when and where you saw your birds from this browser.";
@@ -113,7 +130,7 @@
 		<p class="mt-2 text-muted-foreground">
 			Add the birds you have seen, and the map can show only the ones that are new for you. Your
 			list stays in this browser and is never uploaded. An import also adds when and where you saw
-			each bird to its page.
+			each bird. Add this site to your home screen to look them up without a signal.
 		</p>
 	</div>
 
@@ -132,6 +149,7 @@
 					<Button variant="ghost" onclick={() => (confirming = true)}>Clear list</Button>
 				{/if}
 			</div>
+			<SeenBirds {sightings} />
 		</section>
 	{/if}
 

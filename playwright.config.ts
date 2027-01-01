@@ -14,6 +14,8 @@ export default defineConfig({
 		geolocation: { latitude: 35.78, longitude: -78.72 },
 		permissions: ['geolocation'],
 		colorScheme: 'dark',
+		// It would get between the tests and the faked network. The offline tests turn it on.
+		serviceWorkers: 'block',
 		screenshot: 'only-on-failure',
 		trace: 'retain-on-failure'
 	},

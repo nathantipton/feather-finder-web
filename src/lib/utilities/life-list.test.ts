@@ -63,14 +63,16 @@ describe('matchLifeList', () => {
 
 	it('counts every species once, subspecies included', () => {
 		const names = ['Setophaga coronata auduboni', 'Setophaga coronata', 'Setophaga coronata'];
-		const { species } = matchLifeList(toCsv(...names), codes);
+		const { species, comNames } = matchLifeList(toCsv(...names), codes);
 		expect([...species]).toEqual([['yerwar', 'Setophaga coronata']]);
+		expect([...comNames]).toEqual([['yerwar', 'The Setophaga coronata']]);
 	});
 
 	it('says what was left out', () => {
 		const csv = toCsv('Anatidae (duck sp.)', 'Oldname birdus', 'Oldname birdus', 'constructor');
 		expect(matchLifeList(csv, codes)).toEqual({
 			species: new Map(),
+			comNames: new Map(),
 			sightings: [],
 			skipped: ['The Anatidae (duck sp.)'],
 			unmatched: ['The Oldname birdus', 'The constructor']
@@ -83,7 +85,8 @@ S1,Yellow-rumped Warbler (Audubon's),Setophaga coronata auduboni,X,L1,"Lake, Nor
 S2,Yellow-rumped Warbler,Setophaga coronata,3,L1,"Lake, North",35.5,-78.5,2025-05-01,
 S3,Yellow-rumped Warbler,Setophaga coronata,1,L2,Park,,,2023-05-01,
 S4,duck sp.,Anatidae (duck sp.),1,L2,Park,35,-78,2023-05-01,`;
-		const { sightings } = matchLifeList(csv, codes);
+		const { sightings, comNames } = matchLifeList(csv, codes);
+		expect(comNames.get('yerwar')).toBe('Yellow-rumped Warbler');
 		const lake = {
 			speciesCode: 'yerwar',
 			locId: 'L1',
@@ -127,13 +130,17 @@ describe('toCsv', () => {
 			['snogoo', 'Anser caerulescens'],
 			['daejun', 'Junco hyemalis']
 		]);
-		const match = matchLifeList(toCsv(species, [goose]), names);
-		expect(match).toEqual({ species, sightings: [goose], skipped: [], unmatched: [] });
+		const comNames = new Map([
+			['snogoo', 'Snow Goose'],
+			['daejun', 'Dark-eyed Junco']
+		]);
+		const match = matchLifeList(toCsv(species, [goose], comNames), names);
+		expect(match).toEqual({ species, comNames, sightings: [goose], skipped: [], unmatched: [] });
 	});
 
 	it('does not bring back a bird that was taken off the list', () => {
 		const species = new Map([['daejun', 'Junco hyemalis']]);
-		const match = matchLifeList(toCsv(species, [goose]), names);
+		const match = matchLifeList(toCsv(species, [goose], new Map()), names);
 		expect(match).toMatchObject({ species, sightings: [] });
 	});
 });
