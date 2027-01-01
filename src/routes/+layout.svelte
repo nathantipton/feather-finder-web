@@ -1,6 +1,8 @@
 <script lang="ts">
 	import './layout.css';
+	import { beforeNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { updated } from '$app/state';
 	import { initAnalytics } from '#lib/analytics.js';
 	import Header from '#lib/components/Header.svelte';
 	import { lifeList } from '#lib/state/life-list.svelte.js';
@@ -10,6 +12,16 @@
 	import type { LayoutProps } from './$types';
 
 	let { children }: LayoutProps = $props();
+
+	/*
+	 * An installed app is rarely reloaded, so links do that once there is a new version. Not for
+	 * other navigation, as the map changes the address all the time, and not when that would lose
+	 * the choice to only see new birds.
+	 */
+	beforeNavigate(({ type, to, willUnload }) => {
+		if (!updated.current || willUnload || type !== 'link' || !to) return;
+		if (online.current !== false && !lifeList.onlyNew) location.href = to.url.href;
+	});
 
 	onMount(initAnalytics);
 	onMount(() => lifeList.load());

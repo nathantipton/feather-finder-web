@@ -168,6 +168,37 @@ test('a chosen theme is kept, until the system is followed again', async ({ page
 	await expect(html).not.toHaveClass(/dark/);
 });
 
+test('updating: a link loads the new version, unless it would lose a choice', async ({ page }) => {
+	const mark = () => page.evaluate(() => void Object.assign(window, { old: true }));
+	const isOld = () => page.evaluate(() => 'old' in window);
+	await page.goto('/life-list');
+	await page.getByLabel('eBird data file').setInputFiles({
+		name: 'MyEBirdData.csv',
+		mimeType: 'text/csv',
+		buffer: EXPORT
+	});
+	await mark();
+
+	await page.route('**/_app/version.json', (route) => route.fulfill({ json: { version: 'new' } }));
+	const check = page.waitForResponse('**/_app/version.json');
+	// As when the app is opened again after a while.
+	await page.evaluate(() => {
+		document.dispatchEvent(new Event('visibilitychange'));
+		window.dispatchEvent(new Event('focus'));
+	});
+	await (await check).finished();
+
+	await page.getByRole('link', { name: 'Find birds that are new for you' }).click();
+	await expect(page.getByTitle('Show on map')).toHaveText(['Bald Eagle']);
+	expect(await isOld()).toBe(true);
+
+	await page.getByRole('button', { name: 'New for me' }).click();
+	await page.getByRole('link', { name: 'Hotspots', exact: true }).click();
+	await expect(page).toHaveURL(/\/hotspots/);
+	await expect(page.getByTitle('Show on map').first()).toBeVisible();
+	expect(await isOld()).toBe(false);
+});
+
 test('sharing: links have a preview without running any scripts', async ({ request }) => {
 	const getImage = async (path: string) => {
 		const html = await (await request.get(path)).text();
