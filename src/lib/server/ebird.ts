@@ -1,4 +1,4 @@
-import { PRIVATE_EBIRD_API_KEY } from '$app/env/private';
+import { PRIVATE_EBIRD_API_KEY, PRIVATE_EBIRD_API_URL } from '$app/env/private';
 import type {
 	ChecklistSummary,
 	Hotspot,
@@ -9,14 +9,12 @@ import type {
 import { NEAREST_LIMIT, type AreaQuery } from '#lib/utilities/area.js';
 import { error } from '@sveltejs/kit';
 
-const BASE_URL = 'https://api.ebird.org/v2';
-
 async function request<T>(
 	path: string,
 	params: Record<string, string | number> = {},
 	timeout = 15_000
 ): Promise<T> {
-	const url = new URL(BASE_URL + path);
+	const url = new URL(PRIVATE_EBIRD_API_URL + path);
 	for (const [key, value] of Object.entries(params)) url.searchParams.set(key, String(value));
 
 	let response: Response;

@@ -13,3 +13,6 @@ vite.config.ts.timestamp-*
 .env*
 test-results
 playwright-report
+coverage
+__screenshots__
+.vitest

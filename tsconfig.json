@@ -2,6 +2,7 @@
 	"extends": "$app/tsconfig",
 	"compilerOptions": {
 		"strict": true,
+		"allowImportingTsExtensions": true,
 		"types": ["$app/types", "node"]
 	},
 	"exclude": ["src/service-worker"],
@@ -9,6 +10,7 @@
 		"src",
 		"tests",
 		"vite.config.ts",
+		"vitest.config.ts",
 		"playwright.config.ts",
 		"prettier.config.js",
 		"eslint.config.js"

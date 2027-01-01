@@ -208,6 +208,9 @@
 			results.clear();
 			places = [];
 			limit = PAGE_SIZE;
+		} else if (results.size) {
+			// A search that was cut short may have found things that are not shown yet.
+			places = toPlaces([...results.values()]);
 		}
 		if (!places.length) status = 'loading';
 		loading = true;

@@ -5,6 +5,10 @@ const publicVar = { public: true, static: true } as const;
 
 export const variables = defineEnvVars({
 	PRIVATE_EBIRD_API_KEY: { description: 'eBird API 2.0 key, from https://ebird.org/api/keygen' },
+	PRIVATE_EBIRD_API_URL: {
+		description: 'Only set by tests, to use a fake eBird',
+		schema: (value) => value ?? 'https://api.ebird.org/v2'
+	},
 	PRIVATE_ALGOLIA_ADMIN_KEY: { description: 'Algolia write key, used by the dev-only /admin page' },
 
 	PUBLIC_MAPBOX_ACCESS_TOKEN: publicVar,

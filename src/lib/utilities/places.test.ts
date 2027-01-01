@@ -1,5 +1,6 @@
-import type { Hotspot, Observation } from '#lib/models/ebird.js';
+import type { Hotspot } from '#lib/models/ebird.js';
 import { describe, expect, it } from 'vitest';
+import { createObservation as observation } from '../../../tests/support/fixtures.ts';
 import {
 	filterGroups,
 	groupByBird,
@@ -9,22 +10,6 @@ import {
 	timeAgo,
 	toHotspotPlaces
 } from './places.js';
-
-const observation = (overrides: Partial<Observation>): Observation => ({
-	speciesCode: 'norcar',
-	comName: 'Northern Cardinal',
-	sciName: 'Cardinalis cardinalis',
-	locId: 'L1',
-	locName: 'Lake Johnson',
-	obsDt: '2026-12-30 08:00',
-	lat: 35.7,
-	lng: -78.7,
-	obsValid: true,
-	obsReviewed: false,
-	locationPrivate: false,
-	subId: 'S1',
-	...overrides
-});
 
 describe('groupObservations', () => {
 	it('sorts places by their most recent sighting', () => {

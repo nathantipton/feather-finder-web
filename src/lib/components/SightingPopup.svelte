@@ -6,7 +6,8 @@
 
 	let { place }: { place: SightingPlace } = $props();
 
-	let copied = $state(false);
+	/** The popup is reused for other places, where nothing has been copied yet. */
+	let copiedId = $state<string>();
 
 	async function share() {
 		const names = place.sightings.slice(0, 3).map((s) => s.observation.comName);
@@ -18,7 +19,7 @@
 				await navigator.share({ title, text, url });
 			} else {
 				await (navigator as Navigator).clipboard.writeText(`${text} ${url}`);
-				copied = true;
+				copiedId = place.id;
 			}
 		} catch (cause) {
 			// Closing the share sheet is not a failure.
@@ -31,6 +32,6 @@
 	<h2 class="pr-5 text-sm font-semibold wrap-break-word">{place.name}</h2>
 	{#key place.id}<SightingList sightings={place.sightings} limit={3} />{/key}
 	<Button class="mt-3 self-start" size="sm" variant="outline" onclick={share}>
-		<ShareIcon />{copied ? 'Copied' : 'Share'}
+		<ShareIcon />{copiedId === place.id ? 'Copied' : 'Share'}
 	</Button>
 </div>

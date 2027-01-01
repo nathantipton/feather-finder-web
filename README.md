@@ -32,9 +32,22 @@ Needs Node 22.17 or newer. The environment variables are listed in `src/env.ts` 
 npm install
 npm run dev
 npm run check && npm run lint
-npx playwright install chromium # once, for the browser tests
+npx playwright install chromium # once, for the tests that need a browser
 npm test
 ```
+
+### Tests
+
+None of them need keys or a connection: eBird, Algolia and Mapbox are faked.
+
+| Layer       | What it covers                                    | Where                   | Run                      |
+| ----------- | ------------------------------------------------- | ----------------------- | ------------------------ |
+| Unit        | Pure logic                                        | `src/**/*.test.ts`      | `npm run test:unit`      |
+| Integration | API routes and page loaders, with a fake eBird    | `*.integration.test.ts` | `npm run test:unit`      |
+| Component   | Components and pages in Chromium, with a fake map | `*.component.test.ts`   | `npm run test:component` |
+| End-to-end  | A few whole journeys on the production build      | `tests/e2e`             | `npm run test:e2e`       |
+
+Put a test in the lowest layer that can catch the problem. `npm run test:fast` runs all but the last one, and `npm run test:coverage` shows what they miss.
 
 ### Up Next
 
