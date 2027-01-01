@@ -29,6 +29,7 @@
 	let open = $state(false);
 	let activeIndex = $state(-1);
 	let input = $state<HTMLInputElement | null>(null);
+	let form = $state<HTMLFormElement>();
 
 	const term = $derived(query.trim());
 	const hits = $derived(results?.hits ?? []);
@@ -90,6 +91,10 @@
 		void goto(`${resolve('/results')}?${search}`);
 	}
 
+	function closeUnlessInside(target: EventTarget | null) {
+		if (!form?.contains(target as Node | null)) open = false;
+	}
+
 	function handleKeydown(event: KeyboardEvent) {
 		if (event.key === 'Escape') {
 			open = false;
@@ -102,14 +107,18 @@
 	}
 </script>
 
+<svelte:document onpointerdown={({ target }) => closeUnlessInside(target)} />
+
 <form
+	bind:this={form}
 	class={cn('relative flex w-full gap-2', className)}
 	action={resolve('/results')}
 	autocomplete="off"
 	role="search"
 	onsubmit={handleSubmit}
-	onfocusout={(event) => {
-		if (!event.currentTarget.contains(event.relatedTarget as Node | null)) open = false;
+	onfocusout={({ relatedTarget }) => {
+		// A phone that hides its keyboard moves the focus to nothing, just before a tap on a bird counts.
+		if (relatedTarget) closeUnlessInside(relatedTarget);
 	}}
 >
 	<Input

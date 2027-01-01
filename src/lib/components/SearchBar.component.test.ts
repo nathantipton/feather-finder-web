@@ -107,3 +107,35 @@ it.each([
 	await input.fill('jay');
 	await expect.element(getByText(message)).toBeVisible();
 });
+
+describe('the list of birds', () => {
+	async function open() {
+		const screen = await setup();
+		await screen.input.fill('jay');
+		const options = screen.getByRole('option');
+		await expect.element(options.first()).toBeVisible();
+		return { ...screen, options };
+	}
+
+	it('can still be tapped after a phone takes the focus away with its keyboard', async () => {
+		const { input, options } = await open();
+		(input.element() as HTMLInputElement).blur();
+		await new Promise((resolve) => setTimeout(resolve, 50));
+		await options.nth(1).click({ timeout: 1000 });
+		expect(goto).toHaveBeenCalledWith('/species/grayjay');
+	});
+
+	it('closes when something else is pressed', async () => {
+		const { options } = await open();
+		await userEvent.click(document.body, { position: { x: 600, y: 500 } });
+		await expect.element(options.first()).not.toBeInTheDocument();
+	});
+
+	it('closes when the focus moves on to something else', async () => {
+		const { options } = await open();
+		const next = document.body.appendChild(document.createElement('button'));
+		next.focus();
+		await expect.element(options.first()).not.toBeInTheDocument();
+		next.remove();
+	});
+});
