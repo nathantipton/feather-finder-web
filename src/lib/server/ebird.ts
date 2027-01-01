@@ -78,9 +78,22 @@ export function getObservationsInUS(speciesCode: string) {
 	});
 }
 
-/** Hotspots around a point that were visited in the last `back` days. */
-export function getNearbyHotspots({ lat, lng, back, dist }: AreaQuery) {
-	return request<Hotspot[]>('/ref/hotspot/geo', { lat, lng, back, dist, fmt: 'json' });
+const DAY_MS = 86_400_000;
+/** Writes dates like eBird does, and in the time zone in which it counts back. */
+const ebirdDate = new Intl.DateTimeFormat('sv-SE', {
+	timeZone: 'America/New_York',
+	dateStyle: 'short',
+	timeStyle: 'short'
+});
+
+/**
+ * Hotspots around a point that were visited in the last `back` days. eBird can filter these too,
+ * but that takes it up to 13 seconds for a large city, and a tenth of a second without the filter.
+ */
+export async function getNearbyHotspots({ lat, lng, back, dist }: AreaQuery) {
+	const hotspots = await request<Hotspot[]>('/ref/hotspot/geo', { lat, lng, dist, fmt: 'json' });
+	const since = ebirdDate.format(Date.now() - back * DAY_MS);
+	return hotspots.filter(({ latestObsDt }) => latestObsDt !== undefined && latestObsDt >= since);
 }
 
 export function getHotspotInfo(locId: string) {

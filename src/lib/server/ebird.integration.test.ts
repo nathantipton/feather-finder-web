@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RALEIGH } from '../../../tests/support/fixtures.ts';
+import { RALEIGH, createHotspot } from '../../../tests/support/fixtures.ts';
 import * as ebird from './ebird.js';
 
 const area = { ...RALEIGH, back: 7, dist: 25 };
@@ -40,6 +40,24 @@ it.each([
 	respond([]);
 	await call();
 	expect(fetch.mock.calls[0][0].pathname).toBe(path);
+});
+
+describe('hotspots visited lately', () => {
+	beforeEach(() => {
+		// Noon in New York, which is the clock that eBird counts back from.
+		vi.useFakeTimers({ now: new Date('2026-12-31T17:00:00Z') });
+		return () => vi.useRealTimers();
+	});
+
+	it('are picked out here, as eBird takes very long to do that', async () => {
+		const visits = ['2026-12-31 08:00', '2026-12-24 12:00', '2026-12-24 11:59', undefined];
+		respond(visits.map((latestObsDt) => createHotspot({ latestObsDt })));
+		const found = await ebird.getNearbyHotspots(area);
+		expect(found.map(({ latestObsDt }) => latestObsDt)).toEqual(visits.slice(0, 2));
+		expect(Object.fromEntries(fetch.mock.calls[0][0].searchParams)).toEqual({
+			...{ lat: '35.78', lng: '-78.64', dist: '25', fmt: 'json' }
+		});
+	});
 });
 
 describe('errors', () => {
