@@ -28,7 +28,7 @@
 				}
 			}
 		>
-			{#if seen}<CircleCheckIcon class="text-primary" />{:else}<CircleIcon />{/if}
+			{#if seen}<CircleCheckIcon class="text-highlight" />{:else}<CircleIcon />{/if}
 			Seen it
 		</Toggle>
 		{#if !lifeList.saved}

@@ -102,7 +102,7 @@
 					<li class="flex items-baseline justify-between gap-4 px-4 py-2">
 						<span class="flex flex-wrap items-baseline gap-x-2">
 							<a
-								class="text-primary hover:underline"
+								class="text-highlight hover:underline"
 								href={resolve('/species/[speciesCode]', { speciesCode: bird.speciesCode })}
 							>
 								{bird.comName}
@@ -131,7 +131,7 @@
 				{#each checklists as { subId, numSpecies, isoObsDate } (subId)}
 					<li class="px-4 py-2 text-sm">
 						<a
-							class="text-primary hover:underline"
+							class="text-highlight hover:underline"
 							href="https://ebird.org/checklist/{subId}"
 							target="_blank"
 							rel="noreferrer"

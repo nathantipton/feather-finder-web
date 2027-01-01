@@ -18,7 +18,7 @@
 	{#each visible as { observation, reports } (observation.speciesCode)}
 		<li>
 			<a
-				class="text-primary hover:underline"
+				class="text-highlight hover:underline"
 				href={resolve('/species/[speciesCode]', { speciesCode: observation.speciesCode })}
 			>
 				{observation.comName}

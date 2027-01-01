@@ -427,7 +427,7 @@
 					<p role="status">{total} {total === 1 ? noun[0] : noun[1]} in view</p>
 					{#if active}
 						<button
-							class="font-medium text-primary hover:underline"
+							class="font-medium text-highlight hover:underline"
 							onclick={() => (activeId = null)}
 						>
 							Show all {noun[1]}
@@ -440,7 +440,7 @@
 							<li
 								class={[
 									'rounded-lg border p-3',
-									group.id === activeId && 'border-primary bg-accent'
+									group.id === activeId && 'border-highlight bg-accent'
 								]}
 							>
 								{@render heading(
@@ -457,7 +457,7 @@
 							<li
 								class={[
 									'rounded-lg border p-3',
-									place.id === selectedId && 'border-primary bg-accent'
+									place.id === selectedId && 'border-highlight bg-accent'
 								]}
 							>
 								{@render heading(place.name, place.tone, () => map?.focus(place))}

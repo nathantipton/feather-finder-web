@@ -48,7 +48,7 @@
 </ul>
 <div class="mt-2 flex justify-between gap-4 text-xs font-medium">
 	<a
-		class="text-primary hover:underline"
+		class="text-highlight hover:underline"
 		href={resolve('/species/[speciesCode]', { speciesCode: bird.id })}
 	>
 		About this bird

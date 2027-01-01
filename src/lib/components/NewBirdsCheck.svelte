@@ -97,7 +97,7 @@
 <div>
 	<div class="flex flex-wrap gap-2">
 		<Toggle class="flex-1" variant="outline" bind:pressed={sorted}>
-			<SparklesIcon class={sorted ? 'text-primary' : undefined} />Most new birds first
+			<SparklesIcon class={sorted ? 'text-highlight' : undefined} />Most new birds first
 		</Toggle>
 		<Button variant="outline" disabled={checking || !next.length} onclick={() => check(next)}>
 			{#if checking}

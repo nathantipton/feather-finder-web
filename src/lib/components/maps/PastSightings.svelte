@@ -93,7 +93,7 @@
 						<li
 							class={[
 								'rounded-lg border p-3',
-								place.id === selectedId && 'border-primary bg-accent'
+								place.id === selectedId && 'border-highlight bg-accent'
 							]}
 						>
 							<button

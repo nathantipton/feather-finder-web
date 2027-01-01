@@ -56,7 +56,7 @@
 		</ToggleGroup.Root>
 		{#if lifeList.size}
 			<Toggle variant="outline" bind:pressed={lifeList.onlyNew}>
-				<SparklesIcon class={lifeList.onlyNew ? 'text-primary' : undefined} />New for me
+				<SparklesIcon class={lifeList.onlyNew ? 'text-highlight' : undefined} />New for me
 			</Toggle>
 		{:else if lifeList.loaded}
 			<p class="text-sm text-muted-foreground">

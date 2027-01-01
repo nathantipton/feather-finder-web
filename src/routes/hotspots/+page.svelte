@@ -75,7 +75,7 @@
 	{#snippet item(place)}
 		{@render stats(place.hotspot)}
 		<a
-			class="mt-2 block w-fit text-sm text-primary hover:underline"
+			class="mt-2 block w-fit text-sm text-highlight hover:underline"
 			href={resolve('/hotspots/[locId]', { locId: place.id })}
 		>
 			See birds

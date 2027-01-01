@@ -90,7 +90,7 @@
 					<Card.Root class="h-full transition-colors group-hover:bg-accent">
 						<Card.Header>
 							<Card.Title class="flex items-center gap-2">
-								<Icon class="size-5 text-primary" />{title}
+								<Icon class="size-5 text-highlight" />{title}
 							</Card.Title>
 							<Card.Description>{description}</Card.Description>
 						</Card.Header>
@@ -101,7 +101,7 @@
 
 		<section class="flex flex-col items-center gap-4">
 			<h2 class="flex items-center gap-2 text-xl font-semibold">
-				{#if isTrending}<TrendingUpIcon class="size-5 text-primary" />{/if}
+				{#if isTrending}<TrendingUpIcon class="size-5 text-highlight" />{/if}
 				{isTrending ? 'Trending searches' : 'Popular birds'}
 			</h2>
 			<div class="flex flex-wrap justify-center gap-2">

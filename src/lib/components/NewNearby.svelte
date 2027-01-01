@@ -61,7 +61,7 @@
 	<section class="flex flex-col gap-4" aria-labelledby="new-nearby" aria-busy={!birds}>
 		<div class="flex flex-wrap items-center justify-between gap-2">
 			<h2 id="new-nearby" class="flex items-center gap-2 text-xl font-semibold">
-				<SparklesIcon class="size-5 text-primary" />New for you nearby
+				<SparklesIcon class="size-5 text-highlight" />New for you nearby
 			</h2>
 			<Button
 				href="{resolve('/notable')}?scope=all"

@@ -13,7 +13,7 @@ function readTokens(selector: string) {
 	const tokens = Object.fromEntries(
 		[...block.matchAll(/--([\w-]+): (#[0-9a-f]{6});/g)].map(([, name, value]) => [name, value])
 	);
-	return { ...tokens, 'marker-1': tokens.primary };
+	return { highlight: tokens.primary, ...tokens, 'marker-1': tokens.primary };
 }
 
 function luminance(hex: string) {
@@ -35,13 +35,13 @@ describe.each([
 ])('$mode theme contrast', ({ selector, surfaces, map }) => {
 	const tokens: Record<string, string> = readTokens(selector);
 
-	it('has readable button labels, also on hover', () => {
+	it('has readable badges, also on hover', () => {
 		expect(contrast(tokens['primary-foreground'], tokens.primary)).toBeGreaterThan(TEXT);
 		expect(contrast(tokens['primary-foreground'], tokens['primary-hover'])).toBeGreaterThan(TEXT);
 	});
 
 	it.each(surfaces)('has readable links on %s', (surface) => {
-		expect(contrast(tokens.primary, surface)).toBeGreaterThan(TEXT);
+		expect(contrast(tokens.highlight, surface)).toBeGreaterThan(TEXT);
 	});
 
 	it.each(['recent', '1', '2', '3', '4'])('has a visible marker %s on the map', (tone) => {
@@ -52,3 +52,11 @@ describe.each([
 		expect(contrast(fill, outline)).toBeGreaterThan(GRAPHICS);
 	});
 });
+
+it.each(['button-from', 'button-to', 'button-from-hover', 'button-to-hover'])(
+	'has readable white button labels on %s',
+	(name) => {
+		const tokens: Record<string, string> = readTokens(':root');
+		expect(contrast('#ffffff', tokens[name])).toBeGreaterThan(TEXT);
+	}
+);

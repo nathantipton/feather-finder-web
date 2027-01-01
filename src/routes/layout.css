@@ -13,13 +13,21 @@
 	--card-foreground: oklch(0.145 0 0);
 	--popover: oklch(1 0 0);
 	--popover-foreground: oklch(0.145 0 0);
-	--primary: #c2410c;
-	--primary-foreground: #ffffff;
-	--primary-hover: #9a3412;
+	/* The orange of the logo, for surfaces. A touch lighter, to stand out on the dark map. */
+	--primary: #ff680a;
+	--primary-foreground: #0a0a0a;
+	--primary-hover: #ff8438;
+	/* The same for text, icons and outlines, which need more contrast with the page. */
+	--highlight: #c2410c;
+	/* The gradient of the logo for buttons, deep enough for white text. The same in both themes. */
+	--button-from: #d4400a;
+	--button-to: #db0d67;
+	--button-from-hover: #b53607;
+	--button-to-hover: #b80a56;
 	/* Map markers, strongest first. The map reads these too, see PlacesMap.svelte. */
 	--marker-1: var(--primary);
-	--marker-2: #fb923c;
-	--marker-3: #fed7aa;
+	--marker-2: #ffb27a;
+	--marker-3: #ffe4d1;
 	--marker-4: #64748b;
 	--marker-outline: #1c1917;
 	/* Sightings of the last 24 hours. Red is too dark for the dark map without a light outline. */
@@ -38,7 +46,7 @@
 	--destructive: oklch(0.577 0.245 27.325);
 	--border: oklch(0.922 0 0);
 	--input: oklch(0.922 0 0);
-	--ring: var(--primary);
+	--ring: var(--highlight);
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
 	--chart-3: oklch(0.439 0 0);
@@ -62,9 +70,10 @@
 	--card-foreground: oklch(0.985 0 0);
 	--popover: oklch(0.205 0 0);
 	--popover-foreground: oklch(0.985 0 0);
-	--primary: #ff7a1a;
+	--primary: #ff680a;
 	--primary-foreground: #0a0a0a;
-	--primary-hover: #ff9248;
+	--primary-hover: #ff8438;
+	--highlight: var(--primary);
 	/* Map markers, strongest first. The map reads these too, see PlacesMap.svelte. */
 	--marker-1: var(--primary);
 	--marker-2: #ffb27a;
@@ -76,7 +85,7 @@
 	--marker-recent-outline: #ffffff;
 	/* Heatmap, from few to many. It stands out more from the map as it goes up. */
 	--heat-low: #c2410c;
-	--heat-mid: #ff7a1a;
+	--heat-mid: #ff680a;
 	--heat-high: #ffe4d1;
 	--secondary: oklch(0.269 0 0);
 	--secondary-foreground: oklch(0.985 0 0);
@@ -87,7 +96,7 @@
 	--destructive: oklch(0.704 0.191 22.216);
 	--border: oklch(1 0 0 / 10%);
 	--input: oklch(1 0 0 / 15%);
-	--ring: var(--primary);
+	--ring: var(--highlight);
 	--chart-1: oklch(0.87 0 0);
 	--chart-2: oklch(0.556 0 0);
 	--chart-3: oklch(0.439 0 0);
@@ -130,6 +139,11 @@
 	--color-secondary: var(--secondary);
 	--color-primary-foreground: var(--primary-foreground);
 	--color-primary: var(--primary);
+	--color-highlight: var(--highlight);
+	--color-button-from: var(--button-from);
+	--color-button-to: var(--button-to);
+	--color-button-from-hover: var(--button-from-hover);
+	--color-button-to-hover: var(--button-to-hover);
 	--color-primary-hover: var(--primary-hover);
 	--color-popover-foreground: var(--popover-foreground);
 	--color-popover: var(--popover);
