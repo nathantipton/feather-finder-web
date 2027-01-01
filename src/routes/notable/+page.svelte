@@ -1,15 +1,48 @@
 <script lang="ts">
-	import SEO from '$lib/components/SEO.svelte';
-	import NotableSpeciesMap from '$lib/components/maps/NotableSpeciesMap.svelte';
+	import { resolve } from '$app/paths';
+	import AreaExplorer from '#lib/components/maps/AreaExplorer.svelte';
+	import BirdPlaces from '#lib/components/BirdPlaces.svelte';
+	import SEO from '#lib/components/SEO.svelte';
+	import SightingPopup from '#lib/components/SightingPopup.svelte';
+	import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
+	import type { Observation } from '#lib/models/ebird.js';
+	import { SIGHTING_LEGEND, groupByBird, groupByNewest } from '#lib/utilities/places.js';
+
+	let scope = $state('notable');
 </script>
 
-<svelte:head>
-	<SEO title="Nearby Notable Species" description="Notable species observations near you" />
-</svelte:head>
+<SEO title="Nearby Sightings" description="Rare and recent bird sightings near you" />
 
-<div class="flex flex-col w-full items-stretch justify-start relative">
-	<div class="p-4">
-		<h4>Nearby Notable Species</h4>
-	</div>
-	<NotableSpeciesMap />
-</div>
+<AreaExplorer
+	title="Nearby sightings"
+	endpoint={resolve('/api/ebird/observations')}
+	params={{ scope }}
+	toPlaces={groupByNewest}
+	rawKey={(o: Observation) => `${o.subId}-${o.speciesCode}`}
+	coverage={scope === 'all' ? 'latest' : 'everything'}
+	toGroups={groupByBird}
+	noun={['bird', 'birds']}
+	legend={SIGHTING_LEGEND}
+	defaultBack={7}
+	filterLabel="Filter by bird or place"
+	emptyMessage="No sightings in this part of the map. Zoom out, move it, or try a longer period."
+>
+	{#snippet toolbar()}
+		<ToggleGroup.Root
+			type="single"
+			variant="outline"
+			class="w-full"
+			aria-label="Which birds to show"
+			bind:value={
+				() => scope,
+				// Clicking the active option would clear it, and one has to stay selected.
+				(value: string) => (scope = value || scope)
+			}
+		>
+			<ToggleGroup.Item class="flex-1" value="notable">Rare birds</ToggleGroup.Item>
+			<ToggleGroup.Item class="flex-1" value="all">All birds</ToggleGroup.Item>
+		</ToggleGroup.Root>
+	{/snippet}
+	{#snippet groupItem(bird, onselect)}<BirdPlaces {bird} {onselect} />{/snippet}
+	{#snippet popup(place)}<SightingPopup {place} />{/snippet}
+</AreaExplorer>

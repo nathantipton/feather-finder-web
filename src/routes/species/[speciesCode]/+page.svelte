@@ -1,26 +1,48 @@
 <script lang="ts">
-	import { page } from '$app/stores';
-	import SpeciesObservationsMap from '$lib/components/maps/SpeciesObservationsMap.svelte';
-	import SEO from '$lib/components/SEO.svelte';
-	export let data;
+	import { resolve } from '$app/paths';
+	import AreaExplorer from '#lib/components/maps/AreaExplorer.svelte';
+	import SEO from '#lib/components/SEO.svelte';
+	import SightingList from '#lib/components/SightingList.svelte';
+	import SightingPopup from '#lib/components/SightingPopup.svelte';
+	import type { Observation } from '#lib/models/ebird.js';
+	import { SIGHTING_LEGEND, groupByNewest } from '#lib/utilities/places.js';
+	import type { PageProps } from './$types';
 
-	$: ({ speciesDetails } = data);
-	$: ({ speciesCode } = $page.params);
+	let { data }: PageProps = $props();
+	const species = $derived(data.species);
 </script>
 
-<svelte:head>
-	<SEO
-		title={speciesDetails.comName}
-		description={`Check out this map of ${speciesDetails.comName} sightings!`}
-	/>
-</svelte:head>
+<SEO title={species.comName} description="A map of recent {species.comName} sightings near you" />
 
-<div class="flex flex-col w-full items-stretch justify-start">
-	<div
-		class="p-4 w-full flex flex-col md:flex-row items-baseline justify-start md:gap-4 border-b border-base-300"
+{#key species.speciesCode}
+	<AreaExplorer
+		title={species.comName}
+		endpoint={resolve('/api/ebird/observations/[speciesCode]', {
+			speciesCode: species.speciesCode
+		})}
+		toPlaces={groupByNewest}
+		rawKey={(o: Observation) => `${o.subId}-${o.speciesCode}`}
+		legend={SIGHTING_LEGEND}
+		defaultBack={30}
+		coverage="nearest"
+		heatmap
+		filterLabel="Filter by place"
+		emptyMessage="No sightings in this part of the map. Zoom out, move it, or try a longer period."
 	>
-		<h4>{speciesDetails.comName}</h4>
-		<p>{speciesDetails.familyComName}</p>
-	</div>
-	<SpeciesObservationsMap {speciesCode} />
-</div>
+		{#snippet subtitle()}
+			<p class="text-sm text-muted-foreground">
+				<em>{species.sciName}</em> · {species.familyComName} ·
+				<a
+					class="underline"
+					href="https://ebird.org/species/{species.speciesCode}"
+					target="_blank"
+					rel="noreferrer"
+				>
+					eBird profile
+				</a>
+			</p>
+		{/snippet}
+		{#snippet item(place)}<SightingList sightings={place.sightings} />{/snippet}
+		{#snippet popup(place)}<SightingPopup {place} />{/snippet}
+	</AreaExplorer>
+{/key}

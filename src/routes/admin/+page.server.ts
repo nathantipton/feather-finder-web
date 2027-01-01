@@ -1,44 +1,26 @@
-import { dev } from '$app/environment';
-import { getSpeciesByRegion } from '$lib/ebird';
-import { AlgoliaAdminClient } from '$lib/server/algolia-admin';
+import { dev } from '$app/env';
+import { addRegionToSpeciesRecords, flagSpeciesAsHybrid } from '#lib/server/algolia-admin.js';
+import { getSpeciesList } from '#lib/server/ebird.js';
 import { error } from '@sveltejs/kit';
-import type { Actions } from './$types';
+import type { Actions, PageServerLoad } from './$types';
 
-export const load = async () => {
-    // Hide this route in production
-    if (!dev) {
-        throw error(404, 'Not found');
-    }
+/** Actions run without `load`, so each one has to check this for itself. */
+function assertDev() {
+	if (!dev) error(404, 'Not found');
 }
 
+export const load: PageServerLoad = () => assertDev();
 
 export const actions: Actions = {
-    sync_region: async () => {
-        // TODO: Add a region parameter to the request and create a script to run this for all regions
-        const region = 'US-NC';
+	sync_region: async () => {
+		assertDev();
+		// TODO: Add a region parameter to the request and create a script to run this for all regions
+		const region = 'US-NC';
+		await addRegionToSpeciesRecords(region, await getSpeciesList(region));
+	},
 
-        const response = await getSpeciesByRegion(region);
-        const species: string[] = await response.json();
-
-        const adminClient = new AlgoliaAdminClient();
-
-        await adminClient.addRegionToSpeciesRecords(region, species);
-
-        return {
-            status: 200
-        }
-
-    },
-
-    flag_hybrid: async () => {
-
-        const adminClient = new AlgoliaAdminClient();
-
-        await adminClient.flagSpeciesAsHybrid();
-
-        return {
-            status: 200
-        }
-
-    }
-}
+	flag_hybrid: async () => {
+		assertDev();
+		await flagSpeciesAsHybrid();
+	}
+};

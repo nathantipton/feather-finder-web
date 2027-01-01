@@ -1,60 +1,35 @@
-import { PRIVATE_ALGOLIA_ADMIN_KEY } from "$env/static/private";
-import { PUBLIC_ALGOLIA_APP_ID } from "$env/static/public";
-import type { SearchClient, SearchIndex } from "algoliasearch";
-import algoliasearch from "algoliasearch";
+import { PRIVATE_ALGOLIA_ADMIN_KEY } from '$app/env/private';
+import { PUBLIC_ALGOLIA_APP_ID } from '$app/env/public';
+import type { SpeciesRecord } from '#lib/models/ebird.js';
+import { algoliasearch } from 'algoliasearch';
 
+const indexName = 'species';
+const createClient = () => algoliasearch(PUBLIC_ALGOLIA_APP_ID, PRIVATE_ALGOLIA_ADMIN_KEY);
 
-export class AlgoliaAdminClient {
-
-    #adminClient: SearchClient;
-    #index: SearchIndex;
-
-    constructor(index: string = 'species') {
-        this.#adminClient = algoliasearch(
-            PUBLIC_ALGOLIA_APP_ID,
-            PRIVATE_ALGOLIA_ADMIN_KEY
-        );
-
-        this.#index = this.#adminClient.initIndex(index);
-    }
-
-    addRegionToSpeciesRecords(region: string, species: string[]) {
-        const adminClient = new AlgoliaAdminClient();
-        const speciesRecords = species.map(species => ({
-            objectID: species,
-            regions: {
-                _operation: 'AddUnique',
-                value: region
-            }
-        }));
-
-        return adminClient.#index.partialUpdateObjects(speciesRecords);
-    }
-
-    async flagSpeciesAsHybrid() {
-        const adminClient = new AlgoliaAdminClient();
-
-        const hits: any[] = [];
-
-        // Step 1: Retrieve all records from the index using browseObjects
-        await this.#index.browseObjects({
-            query: '', // Retrieve all records
-            batch: batch => hits.push(...batch)
-        });
-
-        // Step 2: Iterate over each record and check for "(hybrid)" in comName
-        const updatedRecords = hits.map(record => {
-            if (record.comName && record.comName.includes("(hybrid)")) {
-                record.hybrid = true;
-            } else {
-                record.hybrid = false;
-            }
-            return record;
-        });
-        
-        // Step 3: Update the records in the index
-        await this.#index.partialUpdateObjects(updatedRecords);
-    }
+export async function addRegionToSpeciesRecords(region: string, speciesCodes: string[]) {
+	await createClient().partialUpdateObjects({
+		indexName,
+		createIfNotExists: false,
+		objects: speciesCodes.map((objectID) => ({
+			objectID,
+			regions: { _operation: 'AddUnique', value: region }
+		}))
+	});
 }
 
+export async function flagSpeciesAsHybrid() {
+	const client = createClient();
+	const objects: { objectID: string; hybrid: boolean }[] = [];
 
+	await client.browseObjects<SpeciesRecord>({
+		indexName,
+		browseParams: { attributesToRetrieve: ['comName'] },
+		aggregator: ({ hits }) => {
+			for (const { objectID, comName } of hits) {
+				objects.push({ objectID, hybrid: comName?.includes('(hybrid)') ?? false });
+			}
+		}
+	});
+
+	await client.partialUpdateObjects({ indexName, createIfNotExists: false, objects });
+}

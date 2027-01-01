@@ -1,77 +1,106 @@
 <script lang="ts">
-	import SEO from '$lib/components/SEO.svelte';
-	import SearchBar from '$lib/components/SearchBar.svelte';
+	import { resolve } from '$app/paths';
+	import PlacesMap, { type MapView } from '#lib/components/maps/PlacesMap.svelte';
+	import SearchBar from '#lib/components/SearchBar.svelte';
+	import SEO from '#lib/components/SEO.svelte';
+	import { badgeVariants } from '#lib/components/ui/badge/index.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import { Skeleton } from '#lib/components/ui/skeleton/index.js';
+	import type { Observation } from '#lib/models/ebird.js';
+	import { DEFAULT_VIEW, LOCAL_ZOOM, fetchPlaces } from '#lib/places-api.js';
+	import { userLocation } from '#lib/state/user-location.svelte.js';
+	import { groupObservations, type SightingPlace } from '#lib/utilities/places.js';
+	import BinocularsIcon from '@lucide/svelte/icons/binoculars';
+	import MapPinIcon from '@lucide/svelte/icons/map-pin';
+	import { onMount } from 'svelte';
 
-	import NotableSpeciesMap from '$lib/components/maps/NotableSpeciesMap.svelte';
-
-	// Fake trends data until model is ready
-	const fakeTrends = [
-		{
-			comName: 'Northern Cardinal',
-			speciesCode: 'norcar'
-		},
-		{
-			comName: 'American Robin',
-			speciesCode: 'amerob'
-		},
-		{
-			comName: 'Mourning Dove',
-			speciesCode: 'moudov'
-		},
-		{
-			comName: 'Blue Jay',
-			speciesCode: 'blujay'
-		},
-		{
-			comName: 'Bald Eagle',
-			speciesCode: 'baleag'
-		}
+	const popularBirds = [
+		{ comName: 'Northern Cardinal', speciesCode: 'norcar' },
+		{ comName: 'American Robin', speciesCode: 'amerob' },
+		{ comName: 'Mourning Dove', speciesCode: 'moudov' },
+		{ comName: 'Blue Jay', speciesCode: 'blujay' },
+		{ comName: 'Bald Eagle', speciesCode: 'baleag' }
 	];
+
+	const sections = [
+		{
+			route: '/notable',
+			title: 'Nearby sightings',
+			description: 'Rare birds and everything else reported around you lately.',
+			icon: BinocularsIcon
+		},
+		{
+			route: '/hotspots',
+			title: 'Birding hotspots',
+			description: 'Find a good spot to visit and see what has been seen there.',
+			icon: MapPinIcon
+		}
+	] as const;
+
+	let view = $state.raw<MapView>();
+	let places = $state.raw<SightingPlace[]>([]);
+
+	onMount(async () => {
+		const position = await userLocation.locate();
+		view = position ? { ...position, zoom: LOCAL_ZOOM } : DEFAULT_VIEW;
+		try {
+			places = groupObservations(
+				await fetchPlaces<Observation>(resolve('/api/ebird/observations'), view, {})
+			);
+		} catch (cause) {
+			// The map is only a preview here, so it can do without the sightings.
+			console.error(cause);
+		}
+	});
 </script>
 
-<svelte:head>
-	<SEO title="Home" />
-</svelte:head>
+<SEO title="Discover Birds Nearby" />
 
-<div class="flex flex-col relative w-full">
-	<div class="h-96 relative">
-		<NotableSpeciesMap
-			disableQueryParams={true}
-			disableRefetch={true}
-			disableInteractivity={true}
-		/>
-
-		<a href="/notable" class=" absolute top-6 right-6 btn btn-circle bg-base-100">
-			<i class="fa-solid fa-expand" />
-		</a>
-	</div>
-	<div
-		class="md:-mt-8 bg-base-100 border border-base-300 dark:bg-zinc-800 z-40 container mx-auto md:rounded-xl max-w-2xl mb-4 p-4"
-	>
-		<SearchBar />
+<div class="flex w-full flex-col">
+	<div class="relative h-96">
+		{#if view}
+			<PlacesMap {places} {view} interactive={false} />
+		{:else}
+			<Skeleton class="size-full rounded-none" />
+		{/if}
+		<Button href={resolve('/notable')} class="absolute top-4 right-4 shadow-lg" size="lg">
+			Explore the map
+		</Button>
 	</div>
 
-	<div class="p-4 container mx-auto flex flex-col justify-start items-stretch gap-16">
-		<section class="flex flex-col justify-start items-center gap-8">
-			<h3><i class="fa-solid fa-chart-line mr-2" />Trending Searches</h3>
-			<div class="flex flex-row gap-4 flex-wrap">
-				{#each fakeTrends as trend, index (trend.speciesCode)}
+	<div class="z-10 mx-auto -mt-8 w-full max-w-2xl px-4">
+		<div class="rounded-xl border bg-card p-4 shadow-lg"><SearchBar /></div>
+	</div>
+
+	<div class="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-10">
+		<section class="grid gap-4 sm:grid-cols-2">
+			{#each sections as { route, title, description, icon: Icon } (route)}
+				<a href={resolve(route)} class="group">
+					<Card.Root class="h-full transition-colors group-hover:bg-accent">
+						<Card.Header>
+							<Card.Title class="flex items-center gap-2">
+								<Icon class="size-5 text-primary" />{title}
+							</Card.Title>
+							<Card.Description>{description}</Card.Description>
+						</Card.Header>
+					</Card.Root>
+				</a>
+			{/each}
+		</section>
+
+		<section class="flex flex-col items-center gap-4">
+			<h2 class="text-xl font-semibold">Popular birds</h2>
+			<div class="flex flex-wrap justify-center gap-2">
+				{#each popularBirds as { comName, speciesCode } (speciesCode)}
 					<a
-						href={`/species/${trend.speciesCode}`}
-						class="px-4 py-1 rounded-full border border-base-300"
+						href={resolve('/species/[speciesCode]', { speciesCode })}
+						class={badgeVariants({ variant: 'outline', class: 'h-8 px-4 text-sm' })}
 					>
-						<div class="whitespace-nowrap">
-							{trend.comName} <i class="fa-solid fa-up-right-from-square fa-xs ml-2" />
-						</div>
+						{comName}
 					</a>
 				{/each}
 			</div>
 		</section>
 	</div>
 </div>
-
-<style>
-	:global(.mapboxgl-ctrl-bottom-left) {
-		bottom: 30px;
-	}
-</style>

@@ -1,37 +1,28 @@
 <script lang="ts">
-	import Header from '$lib/components/Header.svelte';
-	import '@fontsource/bebas-neue';
-	import '../styles/app.postcss';
-	import { browser } from '$app/environment';
-	import { colorSchemeWatcher } from '$lib/utilities/ui';
+	import './layout.css';
+	import { initAnalytics } from '#lib/analytics.js';
+	import Header from '#lib/components/Header.svelte';
+	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
-	import { logEvent } from '$lib/firebase';
+	import type { LayoutProps } from './$types';
 
-	if (browser) {
-		colorSchemeWatcher();
-	}
+	let { children }: LayoutProps = $props();
 
-	onMount(() => {
-		logEvent('page_view', { page_title: 'Home' });
-	});
+	onMount(initAnalytics);
 </script>
 
-<!-- Main -->
-<div class="min-h-screen-safe flex flex-col justify-start items-stretch">
-	<!-- Header -->
+<ModeWatcher themeColors={{ light: '#ffffff', dark: '#0a0a0a' }} />
+
+<div class="flex min-h-svh flex-col">
 	<Header />
 
-	<main class="flex-1 flex items-stretch">
-		<slot />
+	<main class="flex flex-1 items-stretch">
+		{@render children()}
 	</main>
 
-	<!-- Footer -->
-	<footer>
-		<div class="flex flex-col justify-center items-center">
-			<!-- Copyright text -->
-			<div class="text-sm">
-				This is a portfolio project. Nathan Tipton, {new Date().getFullYear()}
-			</div>
-		</div>
+	<footer class="border-t p-4 text-center text-sm text-muted-foreground">
+		Bird data from <a class="underline" href="https://ebird.org" target="_blank" rel="noreferrer">
+			eBird
+		</a>. This is a portfolio project. Nathan Tipton, {new Date().getFullYear()}
 	</footer>
 </div>

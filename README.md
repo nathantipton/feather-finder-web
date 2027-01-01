@@ -10,17 +10,34 @@ Feather Finder is a personalized web application that grew out of my and my wife
 
 ### Tech Stack
 
-- SvelteKit
-- Vercel
-- Supabase
+- SvelteKit 3 and Svelte 5
+- Tailwind CSS 4 and shadcn-svelte
 - Mapbox
-- eBird API
+- Algolia
+- eBird API 2.0
+- Firebase Analytics
+- Vercel
 
-### Notes
+### Features
 
-Feather Finder is currently undergoing a rebuilding process, where I'm considering various technology stacks that would optimize its performance and user experience. This ongoing process involves continuous learning and exploration of various technologies to ensure the app remains efficient, reliable, and responsive. Stay tuned for updates on the enhanced version of Feather Finder!
+- Map of rare or recent sightings that loads as you move it, filtered by period, bird or place
+- Sightings of any species, as a heatmap when zoomed out
+- Birding hotspots nearby, with recent birds and checklists for each one
+
+### Development
+
+Needs Node 22.17 or newer. The environment variables are listed in `src/env.ts` and go in a `.env` file.
+
+```bash
+npm install
+npm run dev
+npm run check && npm run lint
+npx playwright install chromium # once, for the browser tests
+npm test
+```
 
 ### Up Next
+
 - [ ] User Accounts
 - [ ] Favorites
 - [ ] Recent Searches

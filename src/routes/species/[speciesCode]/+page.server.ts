@@ -1,21 +1,9 @@
-import { getSpeciesTaxonomy } from "$lib/ebird";
-import type { SpeciesTaxonomy } from "$lib/models/ebird";
-import { error } from "@sveltejs/kit";
-import type { PageServerLoad } from "./$types";
+import { getSpeciesTaxonomy } from '#lib/server/ebird.js';
+import type { PageServerLoad } from './$types';
 
-export const load: PageServerLoad = async ({ params }) => {
-    const { speciesCode } = params;
-
-    const response = await getSpeciesTaxonomy(speciesCode);
-    const jsonData = await response.json();
-
-    if (!jsonData || jsonData.length === 0) {
-        throw error(404, "Species not found");
-    }
-
-    const speciesDetails: SpeciesTaxonomy = jsonData[0];
-
-    return {
-        speciesDetails
-    }
-}
+export const load: PageServerLoad = async ({ params, setHeaders }) => {
+	const species = await getSpeciesTaxonomy(params.speciesCode);
+	// The taxonomy is updated once a year. Only the CDN keeps it, and it is cleared on deploy.
+	setHeaders({ 'cache-control': 'public, max-age=0, s-maxage=86400' });
+	return { species };
+};

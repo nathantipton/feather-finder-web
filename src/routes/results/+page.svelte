@@ -1,42 +1,34 @@
 <script lang="ts">
-	import { goto } from '$app/navigation';
-	import { AlgoliaSearchClient } from '$lib/algolia.js';
-	import SEO from '$lib/components/SEO.svelte';
-	import { logEvent } from '$lib/firebase.js';
-	import type { SpeciesRecord } from '$lib/models/ebird.js';
+	import { resolve } from '$app/paths';
+	import { trackSpeciesSelected } from '#lib/analytics.js';
+	import SEO from '#lib/components/SEO.svelte';
+	import * as Card from '#lib/components/ui/card/index.js';
+	import type { PageProps } from './$types';
 
-	export let data;
-	$: ({ results } = data);
-	$: queryID = results.queryID;
-
-	function handleSelection(record: SpeciesRecord, position: number) {
-		if (!queryID) return;
-		AlgoliaSearchClient.objectClickedAfterSearch(queryID, record.speciesCode, position);
-		logEvent('species_selected', { speciesCode: record.speciesCode });
-		goto(`/species/${record.speciesCode}`);
-	}
+	let { data }: PageProps = $props();
+	const results = $derived(data.results);
 </script>
 
-<svelte:head>
-	<SEO title={`Results for "${results.query}"`} description={`Results for "${results.query}"`} />
-</svelte:head>
+<SEO title={`Results for "${data.query}"`} />
 
-<div class="px-4 w-full">
-	<div class="flex flex-row justify-between items-baseline">
-		<h4>Results for "{results.query}"</h4>
-		<p>Found {results.nbHits} species in {results.processingTimeMS}ms</p>
+<div class="mx-auto w-full max-w-7xl p-4">
+	<div class="mb-4 flex flex-wrap items-baseline justify-between gap-2 border-b pb-4">
+		<h1 class="text-xl font-semibold">Results for "{data.query}"</h1>
+		<p class="text-sm text-muted-foreground">Found {results.nbHits} species</p>
 	</div>
-	<div class="divider" />
-	<div class="grid sm:grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-		{#each results.hits as result, index}
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+		{#each results.hits as { objectID, speciesCode, comName, familyComName, sciName }, index (objectID)}
 			<a
-				href={`/species/${result.speciesCode}`}
-				class="p-4 rounded bg-base-200 border border-base-300 hover:bg-base-300"
-				on:click={() => handleSelection(result, index + 1)}
+				href={resolve('/species/[speciesCode]', { speciesCode })}
+				class="group"
+				onclick={() => trackSpeciesSelected(speciesCode, index + 1, results.queryID, 'Page')}
 			>
-				<h4>{result.comName}</h4>
-				<h6>{result.familyComName}</h6>
-				<p>{result.sciName}</p>
+				<Card.Root class="h-full transition-colors group-hover:bg-accent">
+					<Card.Header>
+						<Card.Title>{comName}</Card.Title>
+						<Card.Description>{familyComName}<br /><em>{sciName}</em></Card.Description>
+					</Card.Header>
+				</Card.Root>
 			</a>
 		{/each}
 	</div>

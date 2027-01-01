@@ -1,105 +1,162 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { AlgoliaSearchClient } from '$lib/algolia';
-	import { logEvent } from '$lib/firebase';
-	import { createEventDispatcher } from 'svelte';
-	import { writable } from 'svelte/store';
-	import * as _ from 'underscore';
-	// TODO: The whole dropdown search bar is a mess. Refactor it.
-	let query = '';
-	const showResults = writable(false);
-	const loading = writable(false);
-	const isFocused = writable(false);
-	const results = writable<any[]>([]);
-	const searchClient = new AlgoliaSearchClient();
-	const queryID = writable<string | null>(null);
+	import { resolve } from '$app/paths';
+	import { trackSpeciesSelected } from '#lib/analytics.js';
+	import { Button } from '#lib/components/ui/button/index.js';
+	import { Input } from '#lib/components/ui/input/index.js';
+	import { searchSpecies } from '#lib/search.js';
+	import { cn } from '#lib/utils.js';
+	import SearchIcon from '@lucide/svelte/icons/search';
 
-	const dispatcher = createEventDispatcher();
-
-	$: if (query.length > 2) {
-		_.debounce(async () => {
-			loading.set(true);
-			showResults.set(true);
-			await search(query);
-			loading.set(false);
-		}, 300)();
-	} else {
-		showResults.set(false);
+	interface Props {
+		class?: string;
+		autofocus?: boolean;
+		/** Called when the search leads to another page. */
+		onnavigate?: () => void;
 	}
 
-	async function search(q: string) {
-		const res = await searchClient.query(q);
-		queryID.set(res.queryID ?? null);
-		results.set(res.hits as any[]);
-	}
+	let { class: className, autofocus = false, onnavigate }: Props = $props();
 
-	function clearResults() {
-		query = '';
-		showResults.set(false);
-		results.set([]);
-	}
+	const MIN_LENGTH = 2;
+	const DEBOUNCE_MS = 200;
+	const uid = $props.id();
 
-	function handleSelect(speciesCode: string, position: number) {
-		dispatcher('select');
-		clearResults();
-		showResults.set(false);
-		if ($queryID) {
-			AlgoliaSearchClient.objectClickedInSearchResults($queryID, speciesCode, position);
-			logEvent('species_selected', { speciesCode });
+	type Results = Awaited<ReturnType<typeof searchSpecies>>;
+
+	let query = $state('');
+	let results = $state.raw<Results | null>(null);
+	let failed = $state(false);
+	let open = $state(false);
+	let activeIndex = $state(-1);
+	let input = $state<HTMLInputElement | null>(null);
+
+	const term = $derived(query.trim());
+	const hits = $derived(results?.hits ?? []);
+	const expanded = $derived(open && term.length >= MIN_LENGTH && (results !== null || failed));
+
+	$effect(() => {
+		if (autofocus) input?.focus();
+	});
+
+	$effect(() => {
+		const current = term;
+		if (current.length < MIN_LENGTH) {
+			results = null;
+			return;
 		}
-		goto(`/species/${speciesCode}`);
+		// Set on cleanup, so a slow response can't replace the results of a newer search.
+		let stale = false;
+		const timer = setTimeout(() => {
+			searchSpecies(current, 8)
+				.then((found) => {
+					if (stale) return;
+					results = found;
+					failed = false;
+				})
+				.catch(() => {
+					if (stale) return;
+					results = null;
+					failed = true;
+				})
+				.finally(() => {
+					if (!stale) activeIndex = -1;
+				});
+		}, DEBOUNCE_MS);
+		return () => {
+			stale = true;
+			clearTimeout(timer);
+		};
+	});
+
+	function leave() {
+		open = false;
+		query = '';
+		onnavigate?.();
 	}
 
-	function handleSubmit() {
-		isFocused.set(false);
-		goto(`/results?search=${query}`);
-		results.set([]);
+	function select(index: number) {
+		const { speciesCode } = hits[index];
+		trackSpeciesSelected(speciesCode, index + 1, results?.queryID, 'Preview');
+		leave();
+		void goto(resolve('/species/[speciesCode]', { speciesCode }));
+	}
+
+	function handleSubmit(event: SubmitEvent) {
+		event.preventDefault();
+		if (expanded && activeIndex >= 0) return select(activeIndex);
+		if (!term) return;
+		const search = new URLSearchParams({ search: term });
+		leave();
+		void goto(`${resolve('/results')}?${search}`);
+	}
+
+	function handleKeydown(event: KeyboardEvent) {
+		if (event.key === 'Escape') {
+			open = false;
+		} else if (expanded && hits.length && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+			event.preventDefault();
+			const step = event.key === 'ArrowDown' ? 1 : -1;
+			const start = activeIndex < 0 && step < 0 ? 0 : activeIndex;
+			activeIndex = (start + step + hits.length) % hits.length;
+		}
 	}
 </script>
 
 <form
-	class={`w-full ${$$props.class}`}
-	action="/results"
+	class={cn('relative flex w-full gap-2', className)}
+	action={resolve('/results')}
 	autocomplete="off"
-	on:submit={handleSubmit}
+	role="search"
+	onsubmit={handleSubmit}
+	onfocusout={(event) => {
+		if (!event.currentTarget.contains(event.relatedTarget as Node | null)) open = false;
+	}}
 >
-	<div class="form-control flex flex-row join border border-base-300">
-		<div class="flex-1 relative">
-			<input
-				class="input w-full join-item"
-				type="text"
-				name="search"
-				id="search"
-				bind:value={query}
-				on:focus={() => isFocused.set(true)}
-				placeholder="Search by name..."
-			/>
-			<div
-				class="{$showResults && $isFocused
-					? 'visible'
-					: 'hidden'} absolute w-full max-h-96 overflow-y-auto z-50 bg-base-100 p-4 border border-base-300 mt-2 text-base-content"
-			>
-				<ul>
-					{#each $results as result, index}
-						<li class="p-2 hover:bg-base-200">
-							<button type="button" on:click={() => handleSelect(result.speciesCode, index + 1)}
-								>{result.comName}</button
-							>
-						</li>
-					{/each}
-					{#if $results.length === 0 && !$loading}
-						<li class="p-2">No results found</li>
-					{/if}
-				</ul>
-			</div>
-		</div>
+	<Input
+		bind:ref={input}
+		bind:value={query}
+		class="h-9"
+		name="search"
+		placeholder="Search for a bird..."
+		aria-label="Search for a bird"
+		role="combobox"
+		aria-autocomplete="list"
+		aria-expanded={expanded}
+		aria-controls="{uid}-list"
+		aria-activedescendant={expanded && activeIndex >= 0 ? `${uid}-${activeIndex}` : undefined}
+		onfocus={() => (open = true)}
+		oninput={() => (open = true)}
+		onkeydown={handleKeydown}
+	/>
+	<Button type="submit" size="icon-lg" aria-label="Search"><SearchIcon /></Button>
 
-		<button class="btn w-20 join-item" type="submit">
-			{#if $loading}
-				<div class="loading loading-spinner" />
-			{:else}
-				Search
+	{#if expanded}
+		<div
+			class="absolute inset-x-0 top-full z-50 mt-2 max-h-96 overflow-y-auto rounded-lg border bg-popover p-1 text-popover-foreground shadow-lg"
+		>
+			{#if failed}
+				<p class="p-2 text-sm text-muted-foreground">Search is unavailable right now.</p>
+			{:else if hits.length === 0}
+				<p class="p-2 text-sm text-muted-foreground">No birds found.</p>
 			{/if}
-		</button>
-	</div>
+			<ul id="{uid}-list" role="listbox" aria-label="Birds">
+				{#each hits as hit, index (hit.objectID)}
+					<!-- Keyboard use is handled by the input, which keeps focus while the list is open. -->
+					<!-- svelte-ignore a11y_click_events_have_key_events -->
+					<li
+						id="{uid}-{index}"
+						role="option"
+						aria-selected={index === activeIndex}
+						class="cursor-pointer rounded-md px-2 py-1.5 text-sm aria-selected:bg-accent"
+						onpointerdown={(event) => event.preventDefault()}
+						onpointermove={() => (activeIndex = index)}
+						onclick={() => select(index)}
+					>
+						{hit.comName}
+						<span class="ml-1 text-xs text-muted-foreground italic">{hit.sciName}</span>
+					</li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 </form>
