@@ -13,7 +13,11 @@
 	import { groupObservations, type SightingPlace } from '#lib/utilities/places.js';
 	import BinocularsIcon from '@lucide/svelte/icons/binoculars';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
+	import TrendingUpIcon from '@lucide/svelte/icons/trending-up';
 	import { onMount } from 'svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
 
 	const popularBirds = [
 		{ comName: 'Northern Cardinal', speciesCode: 'norcar' },
@@ -37,6 +41,9 @@
 			icon: MapPinIcon
 		}
 	] as const;
+
+	const isTrending = $derived(data.trending.length > 0);
+	const birds = $derived(isTrending ? data.trending : popularBirds);
 
 	let view = $state.raw<MapView>();
 	let places = $state.raw<SightingPlace[]>([]);
@@ -90,9 +97,12 @@
 		</section>
 
 		<section class="flex flex-col items-center gap-4">
-			<h2 class="text-xl font-semibold">Popular birds</h2>
+			<h2 class="flex items-center gap-2 text-xl font-semibold">
+				{#if isTrending}<TrendingUpIcon class="size-5 text-primary" />{/if}
+				{isTrending ? 'Trending searches' : 'Popular birds'}
+			</h2>
 			<div class="flex flex-wrap justify-center gap-2">
-				{#each popularBirds as { comName, speciesCode } (speciesCode)}
+				{#each birds as { comName, speciesCode } (speciesCode)}
 					<a
 						href={resolve('/species/[speciesCode]', { speciesCode })}
 						class={badgeVariants({ variant: 'outline', class: 'h-8 px-4 text-sm' })}

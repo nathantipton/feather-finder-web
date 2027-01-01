@@ -85,7 +85,7 @@ test('markers are drawn, also after switching the theme', async ({ page }) => {
 
 test('the production build is closed where it should be', async ({ page, request, baseURL }) => {
 	expect((await request.get('/admin')).status()).toBe(404);
-	for (const action of ['sync_region', 'flag_hybrid']) {
+	for (const action of ['sync_region', 'flag_hybrid', 'update_ranking']) {
 		const response = await request.post(`/admin?/${action}`, {
 			form: {},
 			headers: { origin: baseURL!, accept: 'text/html' }

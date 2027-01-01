@@ -1,10 +1,9 @@
+// First, because the Vite config depends on it.
+import './tests/support/use-test-env.ts';
+
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig, mergeConfig } from 'vitest/config';
-import { testEnv } from './tests/support/env.ts';
 import viteConfig from './vite.config.ts';
-
-// These win over `.env`, which is only read after this.
-Object.assign(process.env, testEnv);
 
 export default mergeConfig(
 	viteConfig,
@@ -37,6 +36,8 @@ export default mergeConfig(
 				},
 				{
 					extends: true,
+					// Finding a dependency during the run would reload Svelte and fail the tests.
+					optimizeDeps: { entries: ['src/**/*.svelte', 'src/**/*.component.test.ts'] },
 					test: {
 						name: 'component',
 						include: ['src/**/*.component.test.ts'],

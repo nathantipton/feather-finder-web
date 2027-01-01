@@ -93,6 +93,11 @@ export function getSpeciesList(regionOrLocId: string) {
 	return request<string[]>(`/product/spplist/${encodeURIComponent(regionOrLocId)}`);
 }
 
+/** The states of the US, including Washington, D.C. */
+export function getStates() {
+	return request<{ code: string; name: string }[]>('/ref/region/list/subnational1/US.json');
+}
+
 export async function getSpeciesTaxonomy(speciesCode: string) {
 	assertSpeciesCode(speciesCode);
 	const [species] = await request<SpeciesTaxonomy[]>('/ref/taxonomy/ebird', {

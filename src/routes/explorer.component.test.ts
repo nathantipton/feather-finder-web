@@ -15,6 +15,8 @@ import HotspotsPage from './hotspots/+page.svelte';
 import SightingsPage from './notable/+page.svelte';
 import SpeciesPage from './species/[speciesCode]/+page.svelte';
 
+const trackSightingOpened = vi.hoisted(() => vi.fn());
+vi.mock('#lib/analytics.js', () => ({ trackSightingOpened }));
 vi.mock('#lib/components/maps/PlacesMap.svelte', async () => ({
 	default: (await import('../../tests/support/FakeMap.svelte')).default,
 	HEATMAP_MAX_ZOOM: 9
@@ -270,6 +272,14 @@ describe('a single species', () => {
 		answer = () => (requests.length === 1 ? full : []);
 		await renderSpecies();
 		await expect.poll(() => requests.length).toBe(2);
+	});
+
+	it('notices when a sighting is opened', async () => {
+		const { getByTitle } = await renderSpecies();
+		await expect.element(getByTitle('Show on map').first()).toBeVisible();
+		expect(trackSightingOpened).not.toHaveBeenCalled();
+		await getByTitle('Show on map').first().click();
+		await expect.poll(() => trackSightingOpened).toHaveBeenCalledExactlyOnceWith('snogoo');
 	});
 
 	it('explains the heatmap when zoomed out', async () => {

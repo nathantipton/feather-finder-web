@@ -51,6 +51,9 @@ export function initAnalytics() {
 	if (enabled) ignoreFailure((firebase ??= loadFirebase()));
 }
 
+/** The search that led to the species that is being looked at. */
+let lastSelection: { speciesCode: string; queryID: string } | undefined;
+
 /** Records which search result was picked, so Algolia can learn from it. */
 export function trackSpeciesSelected(
 	speciesCode: string,
@@ -62,20 +65,39 @@ export function trackSpeciesSelected(
 	ignoreFailure(
 		(firebase ??= loadFirebase()).then((log) => log('species_selected', { speciesCode }))
 	);
+	lastSelection = queryID ? { speciesCode, queryID } : undefined;
 	if (!queryID) return;
 
 	ignoreFailure(
-		(insights ??= loadInsights()).then((send) => {
-			const event = { index: 'species', queryID, objectIDs: [speciesCode] };
-			void send('clickedObjectIDsAfterSearch', {
-				...event,
+		(insights ??= loadInsights()).then((send) =>
+			send('clickedObjectIDsAfterSearch', {
+				index: 'species',
 				eventName: `Object Clicked in Search Results ${source}`,
+				queryID,
+				objectIDs: [speciesCode],
 				positions: [position]
-			});
-			void send('convertedObjectIDsAfterSearch', {
-				...event,
-				eventName: 'Object Converted in Search Results Page'
-			});
-		})
+			})
+		)
+	);
+}
+
+/**
+ * Records that a search was successful: the visitor went on to open a sighting of the bird they
+ * picked. Counts once per search, and does nothing when they got to the bird another way.
+ */
+export function trackSightingOpened(speciesCode: string) {
+	if (!enabled || lastSelection?.speciesCode !== speciesCode) return;
+	const { queryID } = lastSelection;
+	lastSelection = undefined;
+
+	ignoreFailure(
+		(insights ??= loadInsights()).then((send) =>
+			send('convertedObjectIDsAfterSearch', {
+				index: 'species',
+				eventName: 'Sighting Opened After Search',
+				queryID,
+				objectIDs: [speciesCode]
+			})
+		)
 	);
 }

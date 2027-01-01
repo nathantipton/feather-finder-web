@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
+	import { trackSightingOpened } from '#lib/analytics.js';
 	import AreaExplorer from '#lib/components/maps/AreaExplorer.svelte';
 	import SEO from '#lib/components/SEO.svelte';
 	import SightingList from '#lib/components/SightingList.svelte';
@@ -26,6 +27,7 @@
 		defaultBack={30}
 		coverage="nearest"
 		heatmap
+		onopen={() => trackSightingOpened(species.speciesCode)}
 		filterLabel="Filter by place"
 		emptyMessage="No sightings in this part of the map. Zoom out, move it, or try a longer period."
 	>

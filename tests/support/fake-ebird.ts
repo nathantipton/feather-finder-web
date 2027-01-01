@@ -61,6 +61,7 @@ createServer((request, response) => {
 		response.end(JSON.stringify(body));
 	};
 	if (url.pathname === '/health') return send(200, 'ok');
+	if (url.pathname === '/algolia/2/searches') return send(200, { searches: [] });
 	if (request.headers['x-ebirdapitoken'] !== testEnv.PRIVATE_EBIRD_API_KEY) return send(403, {});
 	for (const [pattern, handle] of routes) {
 		const match = url.pathname.match(pattern);

@@ -30,12 +30,29 @@ it.each([{ dev: true }, { browser: false }])('does nothing with %o', async (over
 it('records which result was picked', async () => {
 	const { trackSpeciesSelected } = await load();
 	trackSpeciesSelected('norcar', 3, 'q', 'Preview');
-	await vi.waitFor(() => expect(insights).toHaveBeenCalledTimes(3));
+	await vi.waitFor(() => expect(insights).toHaveBeenCalledTimes(2));
 	expect(insights).toHaveBeenCalledWith(
 		'clickedObjectIDsAfterSearch',
 		expect.objectContaining({ queryID: 'q', objectIDs: ['norcar'], positions: [3] })
 	);
 	expect(logEvent.mock.calls[0].slice(1)).toEqual(['species_selected', { speciesCode: 'norcar' }]);
+});
+
+it('counts a search as successful once a sighting of that bird is opened', async () => {
+	const { trackSpeciesSelected, trackSightingOpened } = await load();
+	const conversions = () =>
+		insights.mock.calls.filter(([method]) => method === 'convertedObjectIDsAfterSearch');
+
+	trackSightingOpened('norcar');
+	trackSpeciesSelected('norcar', 3, 'q', 'Preview');
+	trackSightingOpened('baleag');
+	await vi.waitFor(() => expect(insights).toHaveBeenCalledTimes(2));
+	expect(conversions()).toEqual([]);
+
+	trackSightingOpened('norcar');
+	trackSightingOpened('norcar');
+	await vi.waitFor(() => expect(conversions()).toHaveLength(1));
+	expect(conversions()[0][1]).toMatchObject({ queryID: 'q', objectIDs: ['norcar'] });
 });
 
 it('does not break the app when it is blocked', async () => {

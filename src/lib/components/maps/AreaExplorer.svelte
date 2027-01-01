@@ -63,6 +63,8 @@
 		/** What the list entries are called, singular and plural. */
 		noun?: [string, string];
 		popup: Snippet<[T]>;
+		/** Called when a place is opened, from the list or on the map. */
+		onopen?: () => void;
 	}
 
 	let {
@@ -83,7 +85,8 @@
 		toGroups,
 		groupItem,
 		noun = ['place', 'places'],
-		popup
+		popup,
+		onopen
 	}: Props = $props();
 
 	const noticeClass =
@@ -278,6 +281,10 @@
 		for (const [key, value] of Object.entries(values)) url.searchParams.set(key, value);
 		// eslint-disable-next-line svelte/no-navigation-without-resolve -- this is the current page
 		void goto(url, { shallow: true, replace: true });
+	});
+
+	$effect(() => {
+		if (selectedId) untrack(() => onopen?.());
 	});
 
 	/** From halfway through the fade between the two. */

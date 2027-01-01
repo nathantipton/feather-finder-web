@@ -4,13 +4,13 @@
 	import { fakeMap } from './fake-map';
 
 	interface Props {
-		places: Place[];
+		places?: Place[];
 		selectedId?: string | null;
 		popup?: Snippet<[Place]>;
 		onmove?: typeof fakeMap.move;
 	}
 
-	let { places, selectedId = $bindable(null), popup, onmove }: Props = $props();
+	let { places = [], selectedId = $bindable(null), popup, onmove }: Props = $props();
 
 	const selected = $derived(places.find((place) => place.id === selectedId));
 

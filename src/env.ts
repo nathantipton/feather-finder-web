@@ -9,7 +9,13 @@ export const variables = defineEnvVars({
 		description: 'Only set by tests, to use a fake eBird',
 		schema: (value) => value ?? 'https://api.ebird.org/v2'
 	},
-	PRIVATE_ALGOLIA_ADMIN_KEY: { description: 'Algolia write key, used by the dev-only /admin page' },
+	PRIVATE_ALGOLIA_ADMIN_KEY: {
+		description: 'Algolia admin key, for search statistics and the dev-only /admin page'
+	},
+	PRIVATE_ALGOLIA_ANALYTICS_URL: {
+		description: 'Only set by tests, to use fake search statistics',
+		schema: (value) => value ?? 'https://analytics.us.algolia.com'
+	},
 
 	PUBLIC_MAPBOX_ACCESS_TOKEN: publicVar,
 	PUBLIC_ALGOLIA_APP_ID: publicVar,

@@ -12,6 +12,7 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
+			outDir: process.env.KIT_OUT_DIR ?? '.svelte-kit',
 			// Uses adapter-vercel when it runs on Vercel, and skips that step everywhere else.
 			adapter: adapter()
 		})

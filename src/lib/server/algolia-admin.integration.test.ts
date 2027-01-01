@@ -1,7 +1,15 @@
 import { expect, it, vi } from 'vitest';
-import { addRegionToSpeciesRecords, flagSpeciesAsHybrid } from './algolia-admin.js';
+import {
+	addRegionToSpeciesRecords,
+	flagSpeciesAsHybrid,
+	updateSearchRanking
+} from './algolia-admin.js';
 
-const client = vi.hoisted(() => ({ partialUpdateObjects: vi.fn(), browseObjects: vi.fn() }));
+const client = vi.hoisted(() => ({
+	partialUpdateObjects: vi.fn(),
+	browseObjects: vi.fn(),
+	setSettings: vi.fn()
+}));
 vi.mock('algoliasearch', () => ({ algoliasearch: () => client }));
 
 it('adds a region without creating species that are missing', async () => {
@@ -30,4 +38,19 @@ it('flags hybrids on every page of the index', async () => {
 			]
 		})
 	);
+});
+
+it('ranks species by the number of states that have them', async () => {
+	await updateSearchRanking([['norcar', 'blujay'], ['blujay'], []]);
+	expect(client.partialUpdateObjects).toHaveBeenLastCalledWith(
+		expect.objectContaining({
+			createIfNotExists: false,
+			objects: [
+				{ objectID: 'norcar', states: 1 },
+				{ objectID: 'blujay', states: 2 }
+			]
+		})
+	);
+	const [{ indexSettings }] = client.setSettings.mock.lastCall as [{ indexSettings: object }];
+	expect(indexSettings).toMatchObject({ customRanking: ['desc(states)', 'asc(taxonOrder)'] });
 });
