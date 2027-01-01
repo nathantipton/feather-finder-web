@@ -4,14 +4,13 @@ import {
 	getHotspotObservations,
 	getSpeciesList
 } from '#lib/server/ebird.js';
+import { HOTSPOT_BACK_DAYS } from '#lib/utilities/places.js';
 import type { PageServerLoad } from './$types';
-
-const BACK_DAYS = 30;
 
 export const load: PageServerLoad = async ({ params: { locId }, setHeaders }) => {
 	const [hotspot, observations, checklists, speciesCodes] = await Promise.all([
 		getHotspotInfo(locId),
-		getHotspotObservations(locId, BACK_DAYS),
+		getHotspotObservations(locId, HOTSPOT_BACK_DAYS),
 		getHotspotChecklists(locId),
 		getSpeciesList(locId)
 	]);
@@ -21,7 +20,7 @@ export const load: PageServerLoad = async ({ params: { locId }, setHeaders }) =>
 	});
 
 	return {
-		backDays: BACK_DAYS,
+		backDays: HOTSPOT_BACK_DAYS,
 		totalSpecies: speciesCodes.length,
 		observations,
 		// Only what the page shows: eBird also sends the names of the observers.

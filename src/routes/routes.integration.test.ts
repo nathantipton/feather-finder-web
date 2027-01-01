@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createObservation, createSightings } from '../../tests/support/fixtures.ts';
 import { GET as getHotspots } from './api/ebird/hotspots/+server.js';
+import { GET as getHotspotBirds } from './api/ebird/hotspots/[locId]/birds/+server.js';
 import { GET as getObservations } from './api/ebird/observations/+server.js';
 import { GET as getSpecies } from './api/ebird/observations/[speciesCode]/+server.js';
 import { GET as getTaxonomy } from './api/ebird/taxonomy/+server.js';
@@ -86,6 +87,24 @@ describe.each([
 			expect(requested).toEqual([]);
 		}
 	);
+});
+
+describe('hotspot birds API', () => {
+	it('has only what is needed to compare them, and is cached', async () => {
+		upstream['/data/obs/L2/recent'] = [createObservation()];
+		const response = await getHotspotBirds(createEvent('/', { locId: 'L2' }));
+		expect(await response.json()).toEqual([
+			{ speciesCode: 'norcar', sciName: 'Cardinalis cardinalis' }
+		]);
+		expect(requested[0].searchParams.get('back')).toBe('30');
+		expect(response.headers.get('cache-control')).toContain('s-maxage=300');
+	});
+
+	it('refuses what is not a hotspot without bothering eBird', async () => {
+		const ask = async () => getHotspotBirds(createEvent('/', { locId: '../x' }));
+		await expect(ask).rejects.toMatchObject({ status: 404 });
+		expect(requested).toEqual([]);
+	});
 });
 
 describe('taxonomy API', () => {

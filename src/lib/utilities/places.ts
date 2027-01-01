@@ -46,6 +46,9 @@ export interface LegendEntry {
 	label: string;
 }
 
+/** How far back the birds of a hotspot go. */
+export const HOTSPOT_BACK_DAYS = 30;
+
 const OLDER_TONE = 4;
 const RECENCY: (LegendEntry & { days: number })[] = [
 	{ days: 1, tone: 'recent', label: 'Last 24 hours' },

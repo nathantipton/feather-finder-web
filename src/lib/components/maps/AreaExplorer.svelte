@@ -55,7 +55,8 @@
 		filterLabel: string;
 		emptyMessage: string;
 		subtitle?: Snippet;
-		toolbar?: Snippet;
+		/** Gets the places in view that match the filter, in the order of the list. */
+		toolbar?: Snippet<[T[]]>;
 		/** Details of a place in the list. */
 		item?: Snippet<[T]>;
 		/** Lists groups of places instead of single places. Needs `groupItem`. */
@@ -379,7 +380,7 @@
 				<h1 class="text-xl font-semibold">{title}</h1>
 				{@render subtitle?.()}
 			</div>
-			{@render toolbar?.()}
+			{@render toolbar?.(listed)}
 			<div class="flex gap-2">
 				<NativeSelect.Root bind:value={back} aria-label="Time period">
 					{#each BACK_OPTIONS as days (days)}

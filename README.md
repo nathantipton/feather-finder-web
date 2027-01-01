@@ -24,7 +24,7 @@ Feather Finder is a personalized web application that grew out of my and my wife
 - Sightings of any species, as a heatmap when zoomed out
 - Birds nearby that are new for you, from a life list imported from eBird that never leaves the browser
 - When and where you saw a bird before, on a map
-- Birding hotspots nearby, with recent birds and checklists for each one
+- Birding hotspots nearby, with recent birds and checklists for each one, and which ones have the most birds that are new for you
 
 ### Development
 
