@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import SEO from '#lib/components/SEO.svelte';
+	import { Badge } from '#lib/components/ui/badge/index.js';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import * as Card from '#lib/components/ui/card/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
+	import { lifeList } from '#lib/state/life-list.svelte.js';
 	import { timeAgo } from '#lib/utilities/places.js';
 	import NavigationIcon from '@lucide/svelte/icons/navigation';
 	import type { PageProps } from './$types';
@@ -12,8 +14,16 @@
 	const { hotspot, observations, checklists } = $derived(data);
 
 	let filter = $state('');
+	const newCodes = $derived(
+		new Set(
+			lifeList.size ? observations.filter((o) => lifeList.isNew(o)).map((o) => o.speciesCode) : []
+		)
+	);
+	/** Birds that are new for the visitor come first. Otherwise the order stays the same. */
 	const birds = $derived(
-		observations.filter((o) => o.comName.toLowerCase().includes(filter.trim().toLowerCase()))
+		observations
+			.filter((o) => o.comName.toLowerCase().includes(filter.trim().toLowerCase()))
+			.sort((a, b) => +newCodes.has(b.speciesCode) - +newCodes.has(a.speciesCode))
 	);
 
 	const stats = $derived([
@@ -72,15 +82,35 @@
 					aria-label="Filter birds"
 				/>
 			</div>
+			{#if lifeList.loaded && observations.length}
+				<p class="mb-2 text-sm text-muted-foreground">
+					{#if !lifeList.size}
+						<a class="underline" href={resolve('/life-list')}>Add your life list</a> to see which of these
+						are new for you.
+					{:else if newCodes.size}
+						<strong class="text-foreground">
+							{newCodes.size}
+							{newCodes.size === 1 ? 'bird' : 'birds'} here would be new for you
+						</strong>
+					{:else}
+						You have seen every bird on this list.
+					{/if}
+				</p>
+			{/if}
 			<ul class="divide-y rounded-lg border">
 				{#each birds as bird (bird.speciesCode)}
 					<li class="flex items-baseline justify-between gap-4 px-4 py-2">
-						<a
-							class="text-primary hover:underline"
-							href={resolve('/species/[speciesCode]', { speciesCode: bird.speciesCode })}
-						>
-							{bird.comName}
-						</a>
+						<span class="flex flex-wrap items-baseline gap-x-2">
+							<a
+								class="text-primary hover:underline"
+								href={resolve('/species/[speciesCode]', { speciesCode: bird.speciesCode })}
+							>
+								{bird.comName}
+							</a>
+							{#if newCodes.has(bird.speciesCode)}<Badge variant="secondary">
+									New for you
+								</Badge>{/if}
+						</span>
 						<span class="shrink-0 text-sm text-muted-foreground">
 							{bird.howMany === undefined ? '' : `${bird.howMany} · `}{timeAgo(bird.obsDt)}
 						</span>
