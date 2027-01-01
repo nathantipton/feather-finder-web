@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import PlacesMap, { type MapView } from '#lib/components/maps/PlacesMap.svelte';
+	import NewNearby from '#lib/components/NewNearby.svelte';
 	import SearchBar from '#lib/components/SearchBar.svelte';
 	import SEO from '#lib/components/SEO.svelte';
 	import { badgeVariants } from '#lib/components/ui/badge/index.js';
@@ -81,6 +82,8 @@
 	</div>
 
 	<div class="mx-auto flex w-full max-w-4xl flex-col gap-10 px-4 py-10">
+		<NewNearby />
+
 		<section class="grid gap-4 sm:grid-cols-2">
 			{#each sections as { route, title, description, icon: Icon } (route)}
 				<a href={resolve(route)} class="group">

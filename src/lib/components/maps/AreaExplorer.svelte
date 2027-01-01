@@ -37,6 +37,7 @@
 		endpoint: string;
 		/** Extra query parameters for the endpoint. */
 		params?: Record<string, string>;
+		/** Can depend on state, such as a filter. What was loaded then goes through it again. */
 		toPlaces: (raw: Raw[]) => T[];
 		/** Identifies a result, as searches next to each other return some of the same ones. */
 		rawKey: (raw: Raw) => string;
@@ -118,7 +119,8 @@
 	let moved = $state(false);
 	let located = $state(true);
 
-	let places = $state.raw<T[]>([]);
+	let loaded = $state.raw<Raw[]>([]);
+	const places = $derived(toPlaces(loaded));
 	let status = $state<'loading' | 'ready' | 'error'>('loading');
 	let attempt = $state(0);
 	let loading = $state(false);
@@ -179,7 +181,7 @@
 	const query = $derived({ ...params, back });
 	const queryKey = $derived(JSON.stringify([endpoint, query]));
 
-	// What has been loaded for `loadedKey`. Only `places`, which follows from it, is shown.
+	// What has been loaded for `loadedKey`. Only `loaded`, which follows from it, is shown.
 	let loadedKey: string | undefined;
 	let loadedAreas: LoadedArea[] = [];
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- not meant to be reactive
@@ -209,13 +211,13 @@
 			loadedKey = queryKey;
 			loadedAreas = [];
 			results.clear();
-			places = [];
+			loaded = [];
 			limit = PAGE_SIZE;
 		} else if (results.size) {
 			// A search that was cut short may have found things that are not shown yet.
-			places = toPlaces([...results.values()]);
+			loaded = [...results.values()];
 		}
-		if (!places.length) status = 'loading';
+		if (!loaded.length) status = 'loading';
 		loading = true;
 		interrupted = false;
 		incomplete = false;
@@ -240,8 +242,8 @@
 				searches += batch.length;
 				await Promise.all(batch.map(({ center }) => search(center, radius, signal)));
 				if (signal.aborted) return;
-				places = toPlaces([...results.values()]);
-				if (places.length) status = 'ready';
+				loaded = [...results.values()];
+				if (loaded.length) status = 'ready';
 			}
 			incomplete = nextGap() !== null;
 			status = 'ready';
@@ -249,7 +251,7 @@
 			if (signal.aborted) return;
 			console.error(cause);
 			interrupted = true;
-			if (!places.length) status = 'error';
+			if (!loaded.length) status = 'error';
 		}
 		loading = false;
 	}
@@ -273,6 +275,7 @@
 		if (!view || (!initial && !moved && !located)) return;
 		const url = new URL(untrack(() => page.url.href));
 		const values = {
+			...params,
 			lat: view.lat.toFixed(4),
 			lng: view.lng.toFixed(4),
 			zoom: view.zoom.toFixed(2),
@@ -342,7 +345,7 @@
 		<div class="absolute top-4 left-1/2 -translate-x-1/2" role="status">
 			{#if loading}
 				<p class={noticeClass}><LoaderIcon class="size-4 animate-spin" />Loading this area</p>
-			{:else if interrupted && places.length}
+			{:else if interrupted && loaded.length}
 				<Button class="shadow-lg" onclick={() => attempt++}>Loading failed. Try again</Button>
 			{:else if incomplete}
 				<p class={noticeClass}>Zoom in to see everything here</p>

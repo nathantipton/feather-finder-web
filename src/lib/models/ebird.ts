@@ -51,6 +51,8 @@ export interface SpeciesTaxonomy {
 	comName: string;
 	speciesCode: string;
 	category: string;
+	/** The species that a subspecies or domestic type counts as. */
+	reportAs?: string;
 	taxonOrder: number;
 	bandingCodes: string[];
 	comNameCodes: string[];

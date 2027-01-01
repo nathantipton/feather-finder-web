@@ -2,6 +2,7 @@
 	import './layout.css';
 	import { initAnalytics } from '#lib/analytics.js';
 	import Header from '#lib/components/Header.svelte';
+	import { lifeList } from '#lib/state/life-list.svelte.js';
 	import { ModeWatcher } from 'mode-watcher';
 	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
@@ -9,6 +10,7 @@
 	let { children }: LayoutProps = $props();
 
 	onMount(initAnalytics);
+	onMount(() => lifeList.load());
 </script>
 
 <ModeWatcher themeColors={{ light: '#ffffff', dark: '#0a0a0a' }} />

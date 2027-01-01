@@ -9,10 +9,12 @@ export function requireAreaQuery(url: URL): AreaQuery {
  * New checklists trickle in, so answers are reused for a few minutes. After that the CDN still
  * answers right away with what it has, and fetches a fresh copy in the background.
  */
-const CACHE_CONTROL = 'public, max-age=300, s-maxage=300, stale-while-revalidate=3600';
+const MAX_AGE = 300;
 
-export function cachedJson(data: unknown) {
+export function cachedJson(data: unknown, maxAge = MAX_AGE) {
 	return Response.json(data, {
-		headers: { 'cache-control': CACHE_CONTROL }
+		headers: {
+			'cache-control': `public, max-age=${maxAge}, s-maxage=${maxAge}, stale-while-revalidate=3600`
+		}
 	});
 }

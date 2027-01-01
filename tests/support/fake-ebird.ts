@@ -48,9 +48,9 @@ const routes: [RegExp, (match: RegExpMatchArray, query: URLSearchParams) => unkn
 		/^\/ref\/taxonomy\/ebird$/,
 		(_, query) =>
 			createSightings()
-				.filter((o) => o.speciesCode === query.get('species'))
-				.slice(0, 1)
-				.map((o) => ({ ...o, familyComName: 'Test Family' }))
+				.filter((o) => [o.speciesCode, null].includes(query.get('species')))
+				.slice(0, query.has('species') ? 1 : undefined)
+				.map((o) => ({ ...o, category: 'species', familyComName: 'Test Family' }))
 	]
 ];
 

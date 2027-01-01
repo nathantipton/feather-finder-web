@@ -1,4 +1,5 @@
 import type { Hotspot, Observation } from '../../src/lib/models/ebird.ts';
+import type { PastSighting } from '../../src/lib/utilities/life-list.ts';
 
 export const RALEIGH = { lat: 35.78, lng: -78.64 };
 
@@ -25,6 +26,22 @@ export function createObservation(overrides: Partial<Observation> = {}): Observa
 		obsReviewed: false,
 		locationPrivate: false,
 		subId: 'S1',
+		...overrides
+	};
+}
+
+export function createPastSighting(overrides: Partial<PastSighting> = {}): PastSighting {
+	return {
+		speciesCode: 'snogoo',
+		sciName: 'Anser caerulescens',
+		comName: 'Snow Goose',
+		subId: 'S1',
+		date: '2024-01-05',
+		count: 2,
+		locId: 'L1',
+		locName: 'Lake Johnson',
+		lat: 35.76,
+		lng: -78.71,
 		...overrides
 	};
 }

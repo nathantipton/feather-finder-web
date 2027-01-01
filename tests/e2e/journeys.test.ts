@@ -5,6 +5,12 @@ import { countPixels, expect, test } from './fixtures.ts';
 
 const RECENT = '#dc2626';
 
+/** What eBird sends to someone who has only seen a goose. */
+const EXPORT = Buffer.from(
+	'Submission ID,Common Name,Scientific Name,Count,Location ID,Location,Latitude,Longitude,Date\n' +
+		'S9,Snow Goose,Anser caerulescens,4,L9,Old Pond,35.7,-78.7,2024-01-05\n'
+);
+
 test('planning a trip: from the home page to a hotspot and its birds', async ({ page }) => {
 	await page.goto('/');
 	await page.getByRole('link', { name: /Birding hotspots/ }).click();
@@ -50,6 +56,43 @@ test('looking up a bird, and zooming out to its heatmap', async ({ page }) => {
 		await expect(page).toHaveURL(zoom);
 	}
 	await expect(legend).toContainText('Fewer sightings');
+});
+
+test('finding a new bird: from an eBird export to the home page and the map', async ({ page }) => {
+	await page.goto('/');
+	await page.getByRole('link', { name: 'Life list', exact: true }).click();
+	await page.getByLabel('eBird data file').setInputFiles({
+		name: 'MyEBirdData.csv',
+		mimeType: 'text/csv',
+		buffer: EXPORT
+	});
+	await expect(page.getByText('You have seen 1 bird')).toBeVisible();
+	await page.getByRole('link', { name: 'Find birds that are new for you' }).click();
+	await expect(page.getByTitle('Show on map')).toHaveText(['Bald Eagle']);
+
+	// A full reload, so the list has to come from storage.
+	await page.goto('/');
+	const section = page.getByRole('region', { name: 'New for you nearby' });
+	await expect(section.getByRole('listitem')).toHaveText([/Bald Eagle/]);
+	await section.getByRole('link', { name: 'See all on the map' }).click();
+	await expect(page.getByRole('radio', { name: 'All birds' })).toBeChecked();
+	await expect(page.getByTitle('Show on map')).toHaveText(['Bald Eagle']);
+});
+
+test('looking back: past sightings of a bird on the map', async ({ page }) => {
+	await page.goto('/life-list');
+	await page.getByLabel('eBird data file').setInputFiles({
+		name: 'MyEBirdData.csv',
+		mimeType: 'text/csv',
+		buffer: EXPORT
+	});
+	await expect(page.getByText('You have seen 1 bird')).toBeVisible();
+	await page.goto('/species/snogoo');
+	await page.getByRole('radio', { name: 'Your sightings' }).click();
+	await expect(page.getByText('On 1 checklist at 1 place, first on Jan 5, 2024')).toBeVisible();
+	await page.getByTitle('Show on map').click();
+	const popup = page.locator('.mapboxgl-popup');
+	await expect(popup.getByRole('heading', { name: 'Old Pond' })).toBeVisible();
 });
 
 test('exploring: dragging the map loads what comes into view', async ({ page }) => {

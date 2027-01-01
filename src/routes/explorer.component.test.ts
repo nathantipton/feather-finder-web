@@ -1,6 +1,8 @@
 import { goto } from '$app/navigation';
 import { NEAREST_LIMIT } from '#lib/utilities/area.js';
 import type { SpeciesTaxonomy } from '#lib/models/ebird.js';
+import { clearPastSightings, savePastSightings } from '#lib/state/past-sightings.js';
+import { lifeList } from '#lib/state/life-list.svelte.js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { appPage } from '../../tests/support/app-page.ts';
@@ -8,6 +10,7 @@ import { fakeMap } from '../../tests/support/fake-map.ts';
 import {
 	createHotspot,
 	createObservation,
+	createPastSighting,
 	createSightings,
 	hoursAgo
 } from '../../tests/support/fixtures.ts';
@@ -32,6 +35,8 @@ let requests: URLSearchParams[];
 
 beforeEach(() => {
 	vi.mocked(goto).mockClear();
+	lifeList.clear();
+	lifeList.loaded = true;
 	appPage.url = new URL(`http://localhost/?lat=${START.lat}&lng=${START.lng}&zoom=${START.zoom}`);
 	Object.assign(fakeMap, { places: [], fitted: [], focused: undefined });
 	answer = createSightings;
@@ -109,6 +114,16 @@ describe('sightings', () => {
 		expect(requests.at(-1)?.get('scope')).toBe('all');
 	});
 
+	it('can start with all birds, and keeps the choice in the address', async () => {
+		appPage.url.searchParams.set('scope', 'all');
+		const { getByRole } = await renderSightings();
+		await expect.poll(() => requests.at(-1)?.get('scope')).toBe('all');
+		await getByRole('radio', { name: 'Rare birds' }).click();
+		await expect
+			.poll(() => (vi.mocked(goto).mock.lastCall?.[0] as URL).searchParams.get('scope'))
+			.toBe('notable');
+	});
+
 	it('keeps the address up to date without adding history entries', async () => {
 		await renderSightings();
 		fakeMap.move({ ...START, zoom: 12 });
@@ -118,6 +133,32 @@ describe('sightings', () => {
 		for (const [, options] of vi.mocked(goto).mock.calls) {
 			expect(options).toMatchObject({ replace: true, shallow: true });
 		}
+	});
+});
+
+describe('birds that are new for the visitor', () => {
+	it('hides birds from the life list, without loading again', async () => {
+		lifeList.add([['snogoo', 'Anser caerulescens']]);
+		const { getByRole, getByText, names } = await renderSightings();
+		await expect.element(getByText('2 birds in view')).toBeVisible();
+		await getByRole('button', { name: 'New for me' }).click();
+		await expect.poll(names).toEqual(['Bald Eagle']);
+		expect(mappedIds()).toEqual(['L2']);
+
+		lifeList.add([['baleag', 'Haliaeetus leucocephalus']]);
+		await expect.element(getByText(/Nothing new for you/)).toBeVisible();
+
+		await getByRole('button', { name: 'New for me' }).click();
+		await expect.element(getByText('2 birds in view')).toBeVisible();
+		expect(requests).toHaveLength(1);
+	});
+
+	it('points to the life list when it is empty', async () => {
+		const { getByRole } = await renderSightings();
+		await expect
+			.element(getByRole('link', { name: 'Add your life list' }))
+			.toHaveAttribute('href', '/life-list');
+		await expect.element(getByRole('button', { name: 'New for me' })).not.toBeInTheDocument();
 	});
 });
 
@@ -272,6 +313,78 @@ describe('a single species', () => {
 		answer = () => (requests.length === 1 ? full : []);
 		await renderSpecies();
 		await expect.poll(() => requests.length).toBe(2);
+	});
+
+	it('can be marked as seen and back', async () => {
+		const { getByRole } = await renderSpecies();
+		const toggle = getByRole('button', { name: 'Seen it' });
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'false');
+		await toggle.click();
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'true');
+		expect(lifeList.has(species)).toBe(true);
+		await toggle.click();
+		await expect.element(toggle).toHaveAttribute('aria-pressed', 'false');
+		expect(lifeList.size).toBe(0);
+	});
+
+	describe('that the visitor has seen', () => {
+		beforeEach(async () => {
+			await clearPastSightings();
+			lifeList.add([['snogoo', 'Anser caerulescens']]);
+		});
+
+		async function renderPast() {
+			const screen = await renderSpecies();
+			await screen.getByRole('radio', { name: 'Your sightings' }).click();
+			return screen;
+		}
+
+		it('has their sightings on the map and in the list', async () => {
+			const blue = { sciName: 'Anser caerulescens (blue form)', comName: 'Snow Goose (blue form)' };
+			await savePastSightings([
+				createPastSighting(),
+				createPastSighting({ subId: 'S2', date: '2025-02-10', count: undefined, ...blue }),
+				createPastSighting({ subId: 'S3', date: '2026-03-01', locId: 'L2', locName: 'Far Away' }),
+				createPastSighting({ speciesCode: 'baleag', locId: 'L3' })
+			]);
+			const { getByText, getByTitle, getByRole, getByTestId } = await renderPast();
+			await expect
+				.element(getByText('On 3 checklists at 2 places, first on Jan 5, 2024'))
+				.toBeVisible();
+			expect(mappedIds()).toEqual(['L2', 'L1']);
+			expect(fakeMap.fitted).toEqual(['L2', 'L1']);
+			await expect
+				.element(getByText('Feb 10, 2025 · Present · Snow Goose (blue form)'))
+				.toBeVisible();
+			await expect
+				.element(getByRole('link', { name: 'Mar 1, 2026' }))
+				.toHaveAttribute('href', 'https://ebird.org/checklist/S3');
+
+			await getByTitle('Show on map').nth(1).click();
+			expect(fakeMap.focused).toBe('L1');
+			await expect.element(getByTestId('popup')).toMatchTextContent(/Lake Johnson.*Jan 5, 2024/);
+		});
+
+		it('keeps the focus on the chosen tab, and can go back', async () => {
+			const { getByRole, getByText } = await renderPast();
+			await expect.element(getByRole('radio', { name: 'Your sightings' })).toHaveFocus();
+			await getByRole('radio', { name: 'Near you' }).click();
+			await expect.element(getByText('2 places in view')).toBeVisible();
+		});
+
+		it('explains how to add sightings when only the bird is known', async () => {
+			const { getByRole } = await renderPast();
+			await expect
+				.element(getByRole('link', { name: 'import your eBird data' }))
+				.toHaveAttribute('href', '/life-list');
+		});
+
+		it('has no such tab for other birds', async () => {
+			lifeList.clear();
+			const { getByRole, getByText } = await renderSpecies();
+			await expect.element(getByText('2 places in view')).toBeVisible();
+			await expect.element(getByRole('radio', { name: 'Your sightings' })).not.toBeInTheDocument();
+		});
 	});
 
 	it('notices when a sighting is opened', async () => {

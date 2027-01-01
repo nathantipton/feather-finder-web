@@ -6,6 +6,7 @@ import type {
 	Observation,
 	SpeciesTaxonomy
 } from '#lib/models/ebird.js';
+import type { SpeciesCodes } from '#lib/utilities/life-list.js';
 import { NEAREST_LIMIT, type AreaQuery } from '#lib/utilities/area.js';
 import { error } from '@sveltejs/kit';
 
@@ -96,6 +97,20 @@ export function getSpeciesList(regionOrLocId: string) {
 /** The states of the US, including Washington, D.C. */
 export function getStates() {
 	return request<{ code: string; name: string }[]>('/ref/region/list/subnational1/US.json');
+}
+
+/** The species code for every scientific name that eBird uses. */
+export async function getSpeciesCodes(): Promise<SpeciesCodes> {
+	const taxa = await request<SpeciesTaxonomy[]>('/ref/taxonomy/ebird', {
+		fmt: 'json',
+		locale: 'en'
+	});
+	return Object.fromEntries(
+		taxa.map(({ sciName, speciesCode, category, reportAs }) => [
+			sciName,
+			category === 'species' ? speciesCode : (reportAs ?? null)
+		])
+	);
 }
 
 export async function getSpeciesTaxonomy(speciesCode: string) {

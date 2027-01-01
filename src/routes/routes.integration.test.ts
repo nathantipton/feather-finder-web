@@ -3,6 +3,7 @@ import { createObservation, createSightings } from '../../tests/support/fixtures
 import { GET as getHotspots } from './api/ebird/hotspots/+server.js';
 import { GET as getObservations } from './api/ebird/observations/+server.js';
 import { GET as getSpecies } from './api/ebird/observations/[speciesCode]/+server.js';
+import { GET as getTaxonomy } from './api/ebird/taxonomy/+server.js';
 import { load as loadHotspot } from './hotspots/[locId]/+page.server.js';
 import { load as loadResults } from './results/+page.server.js';
 import { load as loadSpecies } from './species/[speciesCode]/+page.server.js';
@@ -85,6 +86,30 @@ describe.each([
 			expect(requested).toEqual([]);
 		}
 	);
+});
+
+describe('taxonomy API', () => {
+	it('has the species that each name counts as, and is cached for a day', async () => {
+		const junco = { speciesCode: 'daejun', sciName: 'Junco hyemalis', category: 'species' };
+		upstream['/ref/taxonomy/ebird'] = [
+			junco,
+			{
+				...junco,
+				speciesCode: 'orejun',
+				sciName: 'J. h. oreganus',
+				category: 'issf',
+				reportAs: 'daejun'
+			},
+			{ speciesCode: 'duck1', sciName: 'Anatidae (duck sp.)', category: 'spuh' }
+		];
+		const response = await getTaxonomy(createEvent('/'));
+		expect(await response.json()).toEqual({
+			'Junco hyemalis': 'daejun',
+			'J. h. oreganus': 'daejun',
+			'Anatidae (duck sp.)': null
+		});
+		expect(response.headers.get('cache-control')).toContain('s-maxage=86400');
+	});
 });
 
 describe('species page', () => {

@@ -3,6 +3,7 @@
 	import { page } from '$app/state';
 	import { Button } from '#lib/components/ui/button/index.js';
 	import BinocularsIcon from '@lucide/svelte/icons/binoculars';
+	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
 	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SearchIcon from '@lucide/svelte/icons/search';
@@ -13,13 +14,14 @@
 
 	const links = [
 		{ route: '/notable', label: 'Sightings', icon: BinocularsIcon },
-		{ route: '/hotspots', label: 'Hotspots', icon: MapPinIcon }
+		{ route: '/hotspots', label: 'Hotspots', icon: MapPinIcon },
+		{ route: '/life-list', label: 'Life list', icon: ListChecksIcon }
 	] as const;
 
 	let searching = $state(false);
 </script>
 
-<header class="flex h-16 items-center gap-2 border-b px-4">
+<header class="flex h-16 items-center gap-1 border-b px-4 sm:gap-2">
 	{#if searching}
 		<SearchBar autofocus onnavigate={() => (searching = false)} />
 		<Button

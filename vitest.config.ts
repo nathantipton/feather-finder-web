@@ -37,7 +37,11 @@ export default mergeConfig(
 				{
 					extends: true,
 					// Finding a dependency during the run would reload Svelte and fail the tests.
-					optimizeDeps: { entries: ['src/**/*.svelte', 'src/**/*.component.test.ts'] },
+					optimizeDeps: {
+						entries: ['src/**/*.svelte', 'src/**/*.component.test.ts'],
+						// The cache doesn't notice new imports.
+						force: true
+					},
 					test: {
 						name: 'component',
 						include: ['src/**/*.component.test.ts'],
