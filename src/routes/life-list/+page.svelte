@@ -5,10 +5,15 @@
 	import { Button } from '#lib/components/ui/button/index.js';
 	import { Input } from '#lib/components/ui/input/index.js';
 	import { lifeList } from '#lib/state/life-list.svelte.js';
-	import { clearPastSightings, savePastSightings } from '#lib/state/past-sightings.js';
+	import {
+		clearPastSightings,
+		loadPastSightings,
+		savePastSightings
+	} from '#lib/state/past-sightings.js';
 	import {
 		LifeListError,
 		matchLifeList,
+		toCsv,
 		type LifeListMatch,
 		type SpeciesCodes
 	} from '#lib/utilities/life-list.js';
@@ -58,6 +63,23 @@
 		chosen = '';
 	}
 
+	async function exportFile() {
+		failure = '';
+		try {
+			const csv = toCsv(lifeList.species, await loadPastSightings());
+			const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+			const link = document.createElement('a');
+			link.href = url;
+			link.download = 'feather-finder-life-list.csv';
+			link.click();
+			// Some browsers only start reading the file after this.
+			setTimeout(() => URL.revokeObjectURL(url), 60_000);
+		} catch (cause) {
+			console.error(cause);
+			failure = "We couldn't export your list. Please try again.";
+		}
+	}
+
 	async function clear() {
 		lifeList.clear();
 		result = undefined;
@@ -102,6 +124,7 @@
 				<Button href={resolve('/notable')} onclick={() => (lifeList.onlyNew = true)}>
 					Find birds that are new for you
 				</Button>
+				<Button variant="outline" onclick={exportFile}>Export list</Button>
 				{#if confirming}
 					<Button variant="destructive" onclick={clear}>Yes, remove all</Button>
 					<Button variant="ghost" onclick={() => (confirming = false)}>Keep them</Button>
@@ -167,6 +190,9 @@
 				<Alert.Description>It works for now, but will be gone when you leave.</Alert.Description>
 			</Alert.Root>
 		{/if}
+		<p class="text-sm text-muted-foreground">
+			A list that you exported here can be imported the same way, such as on your phone.
+		</p>
 		<p class="text-sm text-muted-foreground">
 			eBird doesn't let apps follow your list, so import a new file now and then, or press "Seen it"
 			on the page of a bird. Importing never removes birds.

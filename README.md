@@ -6,7 +6,7 @@ Feather Finder is a personalized web application that grew out of my and my wife
 
 ---
 
-### [https://feather-finder.com](https://feather-finder.com)
+### [https://www.feather-finder.com](https://www.feather-finder.com)
 
 ### Tech Stack
 

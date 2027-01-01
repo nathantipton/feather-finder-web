@@ -5,12 +5,10 @@
 	import BinocularsIcon from '@lucide/svelte/icons/binoculars';
 	import ListChecksIcon from '@lucide/svelte/icons/list-checks';
 	import MapPinIcon from '@lucide/svelte/icons/map-pin';
-	import MoonIcon from '@lucide/svelte/icons/moon';
 	import SearchIcon from '@lucide/svelte/icons/search';
-	import SunIcon from '@lucide/svelte/icons/sun';
 	import XIcon from '@lucide/svelte/icons/x';
-	import { toggleMode } from 'mode-watcher';
 	import SearchBar from './SearchBar.svelte';
+	import ThemeMenu from './ThemeMenu.svelte';
 
 	const links = [
 		{ route: '/notable', label: 'Sightings', icon: BinocularsIcon },
@@ -63,9 +61,6 @@
 		>
 			<SearchIcon />
 		</Button>
-		<Button variant="ghost" size="icon-lg" aria-label="Toggle dark mode" onclick={toggleMode}>
-			<SunIcon class="dark:hidden" />
-			<MoonIcon class="hidden dark:block" />
-		</Button>
+		<ThemeMenu />
 	{/if}
 </header>

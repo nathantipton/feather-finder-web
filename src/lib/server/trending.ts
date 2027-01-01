@@ -1,4 +1,8 @@
-import { PRIVATE_ALGOLIA_ADMIN_KEY, PRIVATE_ALGOLIA_ANALYTICS_URL } from '$app/env/private';
+import {
+	PRIVATE_ALGOLIA_ADMIN_KEY,
+	PRIVATE_ALGOLIA_ANALYTICS_KEY,
+	PRIVATE_ALGOLIA_ANALYTICS_URL
+} from '$app/env/private';
 import { PUBLIC_ALGOLIA_APP_ID } from '$app/env/public';
 import { findBestMatches } from '#lib/search.js';
 
@@ -31,7 +35,7 @@ export async function getTrendingBirds(limit = 5): Promise<TrendingBird[]> {
 		const response = await fetch(`${PRIVATE_ALGOLIA_ANALYTICS_URL}/2/searches?${query}`, {
 			headers: {
 				'X-Algolia-Application-Id': PUBLIC_ALGOLIA_APP_ID,
-				'X-Algolia-API-Key': PRIVATE_ALGOLIA_ADMIN_KEY
+				'X-Algolia-API-Key': PRIVATE_ALGOLIA_ANALYTICS_KEY || PRIVATE_ALGOLIA_ADMIN_KEY
 			},
 			signal: AbortSignal.timeout(TIMEOUT_MS)
 		});

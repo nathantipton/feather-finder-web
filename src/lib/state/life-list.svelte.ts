@@ -29,6 +29,11 @@ class LifeList {
 	/** Whether the sightings map only has birds that are new for the visitor. */
 	onlyNew = $state(false);
 
+	/** Scientific name by species code. */
+	get species() {
+		return this.#species;
+	}
+
 	get size() {
 		return this.#species.size;
 	}

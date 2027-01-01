@@ -7,6 +7,7 @@ export const testEnv = {
 	PRIVATE_EBIRD_API_KEY: 'test-ebird-key',
 	PRIVATE_EBIRD_API_URL: `http://localhost:${FAKE_EBIRD_PORT}`,
 	PRIVATE_ALGOLIA_ADMIN_KEY: 'test-admin-key',
+	PRIVATE_ALGOLIA_ANALYTICS_KEY: 'test-analytics-key',
 	PRIVATE_ALGOLIA_ANALYTICS_URL: `http://localhost:${FAKE_EBIRD_PORT}/algolia`,
 	PUBLIC_MAPBOX_ACCESS_TOKEN: 'pk.test',
 	PUBLIC_ALGOLIA_APP_ID: 'TESTAPP',

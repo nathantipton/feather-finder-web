@@ -48,6 +48,14 @@ it('leaves out birds with too few searches, and searches without results', async
 	expect(findBestMatches).toHaveBeenCalledWith(['eagle', 'wren']);
 });
 
+it('does not use the admin key when there is one for analytics', async () => {
+	respond({});
+	await getTrendingBirds();
+	expect(fetch.mock.calls[0][1].headers).toMatchObject({
+		'X-Algolia-API-Key': 'test-analytics-key'
+	});
+});
+
 it('stays within the week that Algolia keeps', async () => {
 	respond({});
 	await getTrendingBirds();

@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { createPastSighting } from '../../../tests/support/fixtures.ts';
 import {
 	LifeListError,
 	getSpeciesName,
 	groupVisits,
 	matchLifeList,
-	parseCsv
+	parseCsv,
+	toCsv
 } from './life-list.js';
 
 it.each([
@@ -112,5 +114,26 @@ S4,duck sp.,Anatidae (duck sp.),1,L2,Park,35,-78,2023-05-01,`;
 
 	it.each(['', 'Name,Age\nJo,40'])('refuses another file: %j', (csv) => {
 		expect(() => matchLifeList(csv, codes)).toThrow(LifeListError);
+	});
+});
+
+describe('toCsv', () => {
+	const goose = createPastSighting({ locName: 'Lake "Big", North', count: undefined });
+	const names = { 'Anser caerulescens': 'snogoo', 'Junco hyemalis': 'daejun' };
+
+	it('can be imported again without losing anything', () => {
+		// A junco that was only marked as seen.
+		const species = new Map([
+			['snogoo', 'Anser caerulescens'],
+			['daejun', 'Junco hyemalis']
+		]);
+		const match = matchLifeList(toCsv(species, [goose]), names);
+		expect(match).toEqual({ species, sightings: [goose], skipped: [], unmatched: [] });
+	});
+
+	it('does not bring back a bird that was taken off the list', () => {
+		const species = new Map([['daejun', 'Junco hyemalis']]);
+		const match = matchLifeList(toCsv(species, [goose]), names);
+		expect(match).toMatchObject({ species, sightings: [] });
 	});
 });

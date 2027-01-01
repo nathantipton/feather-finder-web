@@ -225,7 +225,8 @@
 					center: [view.lng, view.lat],
 					zoom: view.zoom,
 					interactive,
-					attributionControl: false
+					attributionControl: false,
+					performanceMetricsCollection: false
 				});
 				instance.addControl(new gl.AttributionControl({ compact: true }), 'bottom-right');
 				if (interactive) {

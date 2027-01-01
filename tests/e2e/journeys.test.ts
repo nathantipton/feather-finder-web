@@ -1,9 +1,15 @@
+import type { Page } from '@playwright/test';
 import { countPixels, expect, test } from './fixtures.ts';
 
 // Only whole journeys and what needs a real map or a production build belong here.
 // Details are covered by the faster tests next to the code.
 
 const RECENT = '#dc2626';
+
+async function chooseTheme(page: Page, name: string) {
+	await page.getByRole('button', { name: 'Change theme' }).click();
+	await page.getByRole('menuitemradio', { name }).click();
+}
 
 /** What eBird sends to someone who has only seen a goose. */
 const EXPORT = Buffer.from(
@@ -95,6 +101,27 @@ test('looking back: past sightings of a bird on the map', async ({ page }) => {
 	await expect(popup.getByRole('heading', { name: 'Old Pond' })).toBeVisible();
 });
 
+test('moving a list: exported, cleared and imported again', async ({ page }) => {
+	await page.goto('/life-list');
+	const input = page.getByLabel('eBird data file');
+	await input.setInputFiles({ name: 'MyEBirdData.csv', mimeType: 'text/csv', buffer: EXPORT });
+	await expect(page.getByText('You have seen 1 bird')).toBeVisible();
+
+	const download = page.waitForEvent('download');
+	await page.getByRole('button', { name: 'Export list' }).click();
+	const path = await (await download).path();
+	await page.getByRole('button', { name: 'Clear list' }).click();
+	await page.getByRole('button', { name: 'Yes, remove all' }).click();
+	await expect(page.getByText('You have seen 1 bird')).toHaveCount(0);
+
+	// Playwright saves downloads without an extension, which doesn't matter for the import.
+	await input.setInputFiles(path);
+	await expect(page.getByText('Found 1 bird, 1 new to your list')).toBeVisible();
+	await page.goto('/species/snogoo');
+	await page.getByRole('radio', { name: 'Your sightings' }).click();
+	await expect(page.getByText('On 1 checklist at 1 place, first on Jan 5, 2024')).toBeVisible();
+});
+
 test('exploring: dragging the map loads what comes into view', async ({ page }) => {
 	const requests: string[] = [];
 	page.on('request', (request) => {
@@ -120,10 +147,25 @@ test('markers are drawn, also after switching the theme', async ({ page }) => {
 	const html = page.locator('html');
 	await expect(html).toHaveClass(/dark/);
 	const light = page.waitForResponse(/navigation-day/);
-	await page.getByRole('button', { name: 'Toggle dark mode' }).click();
+	await chooseTheme(page, 'Light');
 	await light;
 	await expect(html).not.toHaveClass(/dark/);
 	await expect.poll(() => countPixels(page, RECENT)).toBeGreaterThan(50);
+});
+
+test('a chosen theme is kept, until the system is followed again', async ({ page }) => {
+	const html = page.locator('html');
+	await page.goto('/life-list');
+	await expect(html).toHaveClass(/dark/);
+
+	await chooseTheme(page, 'Light');
+	await page.reload();
+	await expect(html).not.toHaveClass(/dark/);
+
+	await chooseTheme(page, 'System (dark)');
+	await expect(html).toHaveClass(/dark/);
+	await page.emulateMedia({ colorScheme: 'light' });
+	await expect(html).not.toHaveClass(/dark/);
 });
 
 test('the production build is closed where it should be', async ({ page, request, baseURL }) => {

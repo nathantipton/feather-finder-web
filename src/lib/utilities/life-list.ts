@@ -101,6 +101,31 @@ export function matchLifeList(csv: string, codes: SpeciesCodes): LifeListMatch {
 	return { species, sightings, skipped: [...skipped], unmatched: [...unmatched] };
 }
 
+/**
+ * A file with the columns that eBird uses, so it can be imported the same way. Species without
+ * sightings get a row with only their name, and sightings of other species are left out.
+ */
+export function toCsv(species: ReadonlyMap<string, string>, sightings: PastSighting[]): string {
+	const listed = sightings.filter(({ speciesCode }) => species.has(speciesCode));
+	const withSightings = new Set(listed.map(({ speciesCode }) => speciesCode));
+	const rows = [
+		[
+			...['Submission ID', 'Common Name', 'Scientific Name', 'Count', 'Location ID', 'Location'],
+			...['Latitude', 'Longitude', 'Date']
+		],
+		...listed.map((s) => [
+			...[s.subId, s.comName, s.sciName, s.count ?? 'X', s.locId, s.locName],
+			...[s.lat, s.lng, s.date]
+		]),
+		...[...species]
+			.filter(([code]) => !withSightings.has(code))
+			.map(([, sciName]) => ['', '', sciName, '', '', '', '', '', ''])
+	];
+	const quote = (value: string | number) =>
+		/[",\r\n]/.test(String(value)) ? `"${String(value).replaceAll('"', '""')}"` : String(value);
+	return rows.map((row) => row.map(quote).join(',')).join('\n') + '\n';
+}
+
 /** The places where a bird was seen, most recently visited first. */
 export function groupVisits(sightings: PastSighting[]): VisitedPlace[] {
 	const newestFirst = sightings.toSorted((a, b) => b.date.localeCompare(a.date));

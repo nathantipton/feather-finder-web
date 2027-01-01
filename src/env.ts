@@ -10,7 +10,13 @@ export const variables = defineEnvVars({
 		schema: (value) => value ?? 'https://api.ebird.org/v2'
 	},
 	PRIVATE_ALGOLIA_ADMIN_KEY: {
-		description: 'Algolia admin key, for search statistics and the dev-only /admin page'
+		description: 'Algolia admin key, for the dev-only /admin page. Not needed in production',
+		schema: (value) => value ?? ''
+	},
+	PRIVATE_ALGOLIA_ANALYTICS_KEY: {
+		description:
+			'Algolia key with only the `analytics` permission, for trending searches. Without it, the admin key is used',
+		schema: (value) => value ?? ''
 	},
 	PRIVATE_ALGOLIA_ANALYTICS_URL: {
 		description: 'Only set by tests, to use fake search statistics',

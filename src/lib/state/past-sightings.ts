@@ -46,7 +46,8 @@ export async function savePastSightings(sightings: PastSighting[]) {
 	});
 }
 
-export async function loadPastSightings(speciesCode: string) {
+/** The sightings of one species, or all of them. */
+export async function loadPastSightings(speciesCode?: string) {
 	const found = await transact<PastSighting[]>('readonly', (store) =>
 		store.index(BY_SPECIES).getAll(speciesCode)
 	);

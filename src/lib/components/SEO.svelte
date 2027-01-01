@@ -1,7 +1,8 @@
 <script lang="ts">
 	import { page } from '$app/state';
 
-	const SITE_URL = 'https://feather-finder.com';
+	/** The address without `www` redirects here. */
+	const SITE_URL = 'https://www.feather-finder.com';
 
 	interface Props {
 		title: string;
