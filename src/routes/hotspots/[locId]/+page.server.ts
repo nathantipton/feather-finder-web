@@ -4,7 +4,7 @@ import {
 	getHotspotObservations,
 	getSpeciesList
 } from '#lib/server/ebird.js';
-import { HOTSPOT_BACK_DAYS } from '#lib/utilities/places.js';
+import { HOTSPOT_BACK_DAYS, getRegionName } from '#lib/utilities/places.js';
 import type { PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ params: { locId }, setHeaders }) => {
@@ -34,9 +34,7 @@ export const load: PageServerLoad = async ({ params: { locId }, setHeaders }) =>
 			name: hotspot.name,
 			lat: hotspot.latitude,
 			lng: hotspot.longitude,
-			region: [hotspot.subnational2Name, hotspot.subnational1Name, hotspot.countryName]
-				.filter(Boolean)
-				.join(', ')
+			region: getRegionName(hotspot)
 		}
 	};
 };

@@ -38,7 +38,7 @@
 
 <SEO
 	title={species.comName}
-	description="A map of recent {species.comName} sightings near you"
+	description="See where {species.comName} was reported in the last 30 days, on a map of eBird sightings that starts near you."
 	map="always"
 />
 

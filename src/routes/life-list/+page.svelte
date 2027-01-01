@@ -122,7 +122,10 @@
 	{/if}
 {/snippet}
 
-<SEO title="Life List" description="Find the birds near you that you have never seen" />
+<SEO
+	title="Life List"
+	description="Import your life list from eBird, look up when and where you saw each bird, and find the ones near you that you have never seen."
+/>
 
 <div class="mx-auto flex w-full max-w-2xl flex-col gap-8 px-4 py-10">
 	<div>

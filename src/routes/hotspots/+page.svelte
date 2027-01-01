@@ -50,7 +50,11 @@
 	{/if}
 {/snippet}
 
-<SEO title="Birding Hotspots" description="Find birding hotspots near you" map="located" />
+<SEO
+	title="Birding Hotspots"
+	description="Find the best places to go birding near you, and see where the most birds are that would be new for your life list."
+	map="located"
+/>
 
 <AreaExplorer
 	title="Birding hotspots"

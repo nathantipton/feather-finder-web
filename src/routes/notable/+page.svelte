@@ -21,7 +21,11 @@
 	}
 </script>
 
-<SEO title="Nearby Sightings" description="Rare and recent bird sightings near you" map="located" />
+<SEO
+	title="Nearby Sightings"
+	description="See which rare and recent birds were reported near you, and which of them would be new for your life list."
+	map="located"
+/>
 
 <AreaExplorer
 	title="Nearby sightings"

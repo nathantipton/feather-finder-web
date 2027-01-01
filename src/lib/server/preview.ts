@@ -4,6 +4,7 @@ import { parseCoordinates } from '#lib/utilities/area.js';
 import type { Place } from '#lib/utilities/places.js';
 import { describeStaticMap, type StaticView } from '#lib/utilities/static-map.js';
 import { isHttpError } from '@sveltejs/kit';
+import { CAPTION_HEIGHT, addCaption, type Caption } from './preview-image.js';
 
 const STYLE = 'https://api.mapbox.com/styles/v1/mapbox/navigation-night-v1/static';
 const DEFAULT_ZOOM = 9;
@@ -22,14 +23,23 @@ export function parseView({ searchParams }: URL): StaticView | undefined {
 	};
 }
 
-/** A picture of a map for a link preview, or the general one when that doesn't work out. */
-export async function respondWithMap(
-	load: () => Promise<{ places: Place[]; view?: StaticView }>
-): Promise<Response> {
+interface Preview {
+	places: Place[];
+	/** Without one, all places have to fit. */
+	view?: StaticView;
+	caption: Caption;
+}
+
+/** A captioned picture of a map for a link preview, or the general one when that doesn't work out. */
+export async function respondWithMap(load: () => Promise<Preview | null>): Promise<Response> {
 	try {
-		const { places, view } = await load();
+		const preview = await load();
+		if (!preview) return fallback(3600);
+		const { places, view, caption } = preview;
 		if (!places.length && !view) return fallback(3600);
-		const address = `${STYLE}/${describeStaticMap(places, view)}?access_token=${PUBLIC_MAPBOX_ACCESS_TOKEN}${view ? '' : '&padding=60'}`;
+		// Top, right, bottom and left: keeps the pins out from under the caption.
+		const padding = view ? '' : `&padding=${CAPTION_HEIGHT},60,60,60`;
+		const address = `${STYLE}/${describeStaticMap(places, view)}?access_token=${PUBLIC_MAPBOX_ACCESS_TOKEN}${padding}`;
 		const response = await fetch(address, {
 			// Keeps working when the token is limited to the address of this site.
 			headers: { referer: `${SITE_URL}/` },
@@ -37,9 +47,10 @@ export async function respondWithMap(
 		});
 		// Not the address, as it has the token.
 		if (!response.ok) throw new Error(`Mapbox responded ${response.status}`);
-		return new Response(response.body, {
+		const image = await addCaption(await response.arrayBuffer(), caption);
+		return new Response(new Uint8Array(image), {
 			headers: {
-				'content-type': response.headers.get('content-type') ?? 'image/png',
+				'content-type': 'image/jpeg',
 				'cache-control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800'
 			}
 		});

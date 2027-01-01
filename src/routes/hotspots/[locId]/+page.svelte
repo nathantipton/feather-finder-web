@@ -34,7 +34,7 @@
 
 <SEO
 	title={hotspot.name}
-	description="Birds seen recently at {hotspot.name}, {hotspot.region}"
+	description="Birds seen in the last {data.backDays} days at {hotspot.name}, {hotspot.region}, and which of them would be new for your life list."
 	map="always"
 />
 

@@ -1,4 +1,4 @@
-import type { Hotspot, Observation } from '#lib/models/ebird.js';
+import type { Hotspot, HotspotInfo, Observation } from '#lib/models/ebird.js';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime.js';
 
@@ -148,6 +148,13 @@ export function filterGroups<T extends Place>(groups: PlaceGroup<T>[], term: str
 		const places = group.places.filter((place) => place.name.toLowerCase().includes(term));
 		return places.length ? [{ ...group, places }] : [];
 	});
+}
+
+/** "Wake, North Carolina, United States" */
+export function getRegionName(hotspot: HotspotInfo) {
+	return [hotspot.subnational2Name, hotspot.subnational1Name, hotspot.countryName]
+		.filter(Boolean)
+		.join(', ');
 }
 
 /** Richest hotspots first. */

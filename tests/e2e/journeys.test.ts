@@ -181,6 +181,9 @@ test('sharing: links have a preview without running any scripts', async ({ reque
 	const general = await getImage('/notable');
 	expect(general).toBe(`${site}/og_image_banner.jpg`);
 	expect((await request.get(new URL(general!).pathname)).ok()).toBe(true);
+	// Without a location there is no map, but the code that draws it has to load in this build.
+	const redirect = await request.get('/og/notable', { maxRedirects: 0 });
+	expect(redirect.headers().location).toBe('/og_image_banner.jpg');
 });
 
 test('the production build is closed where it should be', async ({ page, request, baseURL }) => {

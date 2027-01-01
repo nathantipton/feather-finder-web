@@ -1,9 +1,17 @@
-import { beforeEach, expect, it, vi } from 'vitest';
+import sharp from 'sharp';
+import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { createHotspot, createObservation } from '../../../tests/support/fixtures.ts';
 import { GET as getHotspots } from './hotspots/+server.js';
 import { GET as getHotspot } from './hotspots/[locId]/+server.js';
 import { GET as getNotable } from './notable/+server.js';
 import { GET as getSpecies } from './species/[speciesCode]/+server.js';
+
+/** What Mapbox draws: a plain gray map. */
+let picture: Uint8Array<ArrayBuffer>;
+beforeAll(async () => {
+	const create = { width: 1200, height: 630, channels: 3, background: '#424b5b' } as const;
+	picture = new Uint8Array(await sharp({ create }).png().toBuffer());
+});
 
 const MAPBOX = 'api.mapbox.com';
 const IN_US = '/data/obs/US/recent/norcar';
@@ -15,8 +23,8 @@ let mapbox: () => Response;
 let requested: URL[];
 
 beforeEach(() => {
-	upstream = {};
-	mapbox = () => new Response('picture', { headers: { 'content-type': 'image/png' } });
+	upstream = { '/ref/taxonomy/ebird': [{ comName: 'Northern Cardinal' }] };
+	mapbox = () => new Response(picture);
 	requested = [];
 	vi.spyOn(console, 'error').mockImplementation(() => {});
 	vi.stubGlobal('fetch', (input: URL | string) => {
@@ -38,8 +46,10 @@ const norcar = { speciesCode: 'norcar' };
 it('draws where a bird was seen, and lets the CDN keep the picture', async () => {
 	upstream[IN_US] = [createObservation(), createObservation({ locId: 'L2', lat: 41, lng: -90 })];
 	const response = await getSpecies(createEvent('', norcar));
-	expect(await response.text()).toBe('picture');
-	expect(response.headers.get('content-type')).toBe('image/png');
+	expect(response.headers.get('content-type')).toBe('image/jpeg');
+	expect(await sharp(await response.arrayBuffer()).metadata()).toMatchObject({
+		...{ format: 'jpeg', width: 1200, height: 630 }
+	});
 	expect(response.headers.get('cache-control')).toContain('s-maxage=86400');
 	expect(getMap()).toMatch(/\(-90,41\),pin-s.*\(-78.71,35.76\)\/auto\/1200x630$/);
 });
