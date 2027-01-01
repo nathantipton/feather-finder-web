@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { PIN_COLORS } from '#lib/utilities/static-map.js';
 import { describe, expect, it } from 'vitest';
 
 /** WCAG 2.2 AA minimums. */
@@ -60,3 +61,10 @@ it.each(['button-from', 'button-to', 'button-from-hover', 'button-to-hover'])(
 		expect(contrast('#ffffff', tokens[name])).toBeGreaterThan(TEXT);
 	}
 );
+
+it('has the same marker colors on link previews as on the dark map', () => {
+	const tokens: Record<string, string> = readTokens('.dark');
+	for (const [tone, color] of Object.entries(PIN_COLORS)) {
+		expect(color).toBe(tokens[`marker-${tone}`]);
+	}
+});

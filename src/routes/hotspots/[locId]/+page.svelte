@@ -32,7 +32,11 @@
 	]);
 </script>
 
-<SEO title={hotspot.name} description="Birds seen recently at {hotspot.name}, {hotspot.region}" />
+<SEO
+	title={hotspot.name}
+	description="Birds seen recently at {hotspot.name}, {hotspot.region}"
+	map="always"
+/>
 
 <div class="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 py-8">
 	<div class="flex flex-wrap items-start justify-between gap-4">

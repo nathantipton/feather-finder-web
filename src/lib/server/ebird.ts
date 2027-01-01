@@ -69,6 +69,15 @@ export function getNearestObservations(speciesCode: string, { lat, lng, back }: 
 	});
 }
 
+/** Recent sightings of a species in the whole US, one per place. Only the latest if there are many. */
+export function getObservationsInUS(speciesCode: string) {
+	assertSpeciesCode(speciesCode);
+	return request<Observation[]>(`/data/obs/US/recent/${speciesCode}`, {
+		back: 30,
+		maxResults: 2000
+	});
+}
+
 /** Hotspots around a point that were visited in the last `back` days. */
 export function getNearbyHotspots({ lat, lng, back, dist }: AreaQuery) {
 	return request<Hotspot[]>('/ref/hotspot/geo', { lat, lng, back, dist, fmt: 'json' });

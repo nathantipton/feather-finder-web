@@ -168,6 +168,21 @@ test('a chosen theme is kept, until the system is followed again', async ({ page
 	await expect(html).not.toHaveClass(/dark/);
 });
 
+test('sharing: links have a preview without running any scripts', async ({ request }) => {
+	const getImage = async (path: string) => {
+		const html = await (await request.get(path)).text();
+		return html.match(/property="og:image" content="([^"]+)"/)?.[1].replaceAll('&amp;', '&');
+	};
+	const site = 'https://www.feather-finder.com';
+	expect(await getImage('/species/snogoo')).toBe(`${site}/og/species/snogoo`);
+	expect(await getImage('/notable?lat=35.7812&lng=-78.72&zoom=9.6')).toBe(
+		`${site}/og/notable?lat=35.78&lng=-78.72&zoom=10`
+	);
+	const general = await getImage('/notable');
+	expect(general).toBe(`${site}/og_image_banner.jpg`);
+	expect((await request.get(new URL(general!).pathname)).ok()).toBe(true);
+});
+
 test('the production build is closed where it should be', async ({ page, request, baseURL }) => {
 	expect((await request.get('/admin')).status()).toBe(404);
 	for (const action of ['sync_region', 'flag_hybrid', 'update_ranking']) {

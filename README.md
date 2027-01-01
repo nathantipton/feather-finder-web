@@ -35,6 +35,8 @@ It grew out of my and my wife's shared passion for birding.
 
 **Trends don't reveal what people type.** Popular searches are matched to a species first, and only the bird is shown.
 
+**Shared links show a map.** The preview of a bird or hotspot is drawn with its latest sightings, and a link to a part of the map shows that part. The CDN keeps each picture for a day.
+
 **Offline shows only what stays true.** A service worker keeps the app's own files and the life list page. Without a connection every address leads there. Sightings are not kept, as old ones would look like new ones.
 
 **Colors are tested.** Unit tests check the contrast of text, buttons and map markers in both themes against WCAG AA.

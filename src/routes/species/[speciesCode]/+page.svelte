@@ -36,7 +36,11 @@
 	}
 </script>
 
-<SEO title={species.comName} description="A map of recent {species.comName} sightings near you" />
+<SEO
+	title={species.comName}
+	description="A map of recent {species.comName} sightings near you"
+	map="always"
+/>
 
 {#snippet subtitle()}
 	<p class="text-sm text-muted-foreground">
